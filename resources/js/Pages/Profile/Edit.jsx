@@ -2,8 +2,10 @@ import DeleteUserForm from '@/Pages/Profile/Partials/DeleteUserForm';
 import UpdatePasswordForm from '@/Pages/Profile/Partials/UpdatePasswordForm';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import InputError from '@/Components/InputError';
-import { Head, useForm, usePage } from '@inertiajs/react';
-import { Camera, UserRound } from 'lucide-react';
+import Pagination from '@/Components/Pagination';
+import StatusBadge from '@/Components/StatusBadge';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { BookOpen, Camera, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const fieldClassName =
@@ -31,7 +33,7 @@ function ProfileField({ label, name, value, onChange, error, ...props }) {
     );
 }
 
-export default function Edit({ profile = {} }) {
+export default function Edit({ profile = {}, portofolioPublikasi }) {
     const { auth } = usePage().props;
     const user = auth.user;
     const { data, setData, post, processing, errors } = useForm({
@@ -236,6 +238,55 @@ export default function Edit({ profile = {} }) {
                             </button>
                         </div>
                     </form>
+                </section>
+
+                <section className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-7">
+                    <div className="flex items-start gap-3">
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-primary-soft)] text-[var(--color-primary)]">
+                            <BookOpen aria-hidden="true" size={21} />
+                        </span>
+                        <div>
+                            <h2 className="text-lg font-bold">
+                                Portofolio Publikasi Terklaim
+                            </h2>
+                            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                                Karya yang mencantumkan Anda sebagai penulis dan
+                                telah Anda klaim.
+                            </p>
+                        </div>
+                    </div>
+                    {portofolioPublikasi?.data?.length ? (
+                        <div className="mt-5 grid gap-3">
+                            {portofolioPublikasi.data.map((publikasi) => (
+                                <article
+                                    className="grid gap-3 rounded-2xl border border-[var(--border-color)] p-4 sm:grid-cols-[1fr_auto] sm:items-center"
+                                    key={publikasi.id}
+                                >
+                                    <div className="grid gap-1">
+                                        <Link
+                                            className="font-semibold leading-snug transition hover:text-[var(--color-primary)]"
+                                            href={publikasi.url}
+                                        >
+                                            {publikasi.judul}
+                                        </Link>
+                                        <p className="text-xs text-[var(--text-secondary)]">
+                                            {publikasi.jenis_publikasi} ·{' '}
+                                            {publikasi.bidang_ilmu} ·{' '}
+                                            {publikasi.tahun_terbit}
+                                        </p>
+                                    </div>
+                                    <StatusBadge
+                                        status={publikasi.status_validasi}
+                                    />
+                                </article>
+                            ))}
+                            <Pagination links={portofolioPublikasi.links} />
+                        </div>
+                    ) : (
+                        <p className="mt-5 rounded-xl bg-[var(--bg-subtle)] p-4 text-sm text-[var(--text-secondary)]">
+                            Belum ada publikasi yang diklaim.
+                        </p>
+                    )}
                 </section>
 
                 <section className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-7">

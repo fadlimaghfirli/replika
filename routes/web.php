@@ -1,9 +1,13 @@
 <?php
 
 use App\Http\Controllers\Admin\DataMasterController;
+use App\Http\Controllers\Admin\PublikasiController as AdminPublikasiController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\ValidasiPublikasiController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DokumenPublikasiController;
+use App\Http\Controllers\Dosen\PublikasiController as DosenPublikasiController;
+use App\Http\Controllers\KlaimPublikasiController;
 use App\Http\Controllers\Mahasiswa\PublikasiController as MahasiswaPublikasiController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Foundation\Application;
@@ -30,6 +34,14 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/publikasi', [AdminPublikasiController::class, 'index'])->name('publikasi.index');
+    Route::get('/publikasi/{publikasi}/edit', [AdminPublikasiController::class, 'edit'])->name('publikasi.edit');
+    Route::put('/publikasi/{publikasi}', [AdminPublikasiController::class, 'update'])->name('publikasi.update');
+    Route::delete('/publikasi/{publikasi}', [AdminPublikasiController::class, 'destroy'])->name('publikasi.destroy');
+    Route::get('/validasi', [ValidasiPublikasiController::class, 'index'])->name('validasi.index');
+    Route::get('/validasi/{publikasi}', [ValidasiPublikasiController::class, 'show'])->name('validasi.show');
+    Route::patch('/validasi/{publikasi}', [ValidasiPublikasiController::class, 'update'])->name('validasi.update');
+
     Route::get('/data-master', [DataMasterController::class, 'index'])->name('data-master.index');
     Route::post('/data-master/bidang-ilmu', [DataMasterController::class, 'storeBidangIlmu'])->name('bidang-ilmu.store');
     Route::patch('/data-master/bidang-ilmu/{bidangIlmu}', [DataMasterController::class, 'updateBidangIlmu'])->name('bidang-ilmu.update');
@@ -46,6 +58,20 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::patch('/users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 });
+
+Route::middleware(['auth', 'role:mahasiswa,dosen'])->group(function () {
+    Route::get('/klaim', [KlaimPublikasiController::class, 'index'])->name('klaim.index');
+    Route::get('/klaim/{author}', [KlaimPublikasiController::class, 'show'])->name('klaim.show');
+    Route::patch('/klaim/{author}', [KlaimPublikasiController::class, 'update'])->name('klaim.update');
+});
+
+Route::middleware(['auth', 'role:dosen'])
+    ->prefix('dosen')
+    ->name('dosen.')
+    ->group(function () {
+        Route::get('/publikasi', [DosenPublikasiController::class, 'index'])->name('publikasi.index');
+        Route::get('/publikasi/{publikasi}', [DosenPublikasiController::class, 'show'])->name('publikasi.show');
+    });
 
 Route::middleware(['auth', 'role:mahasiswa'])
     ->prefix('mahasiswa')

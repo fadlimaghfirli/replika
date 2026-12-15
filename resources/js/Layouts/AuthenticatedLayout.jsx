@@ -15,8 +15,13 @@ import ThemeCustomizer from '@/Components/ThemeCustomizer';
 const menuByRole = {
     admin: [
         { label: 'Dashboard', routeName: 'dashboard', icon: 'dashboard' },
-        { label: 'Publikasi', routeName: 'publikasi.index', icon: 'publication' },
-        { label: 'Validasi', routeName: 'validasi.index', icon: 'validation' },
+        { label: 'Publikasi', routeName: 'admin.publikasi.index', icon: 'publication' },
+        {
+            label: 'Validasi',
+            routeName: 'admin.validasi.index',
+            icon: 'validation',
+            badgeKey: 'pending_validations_count',
+        },
         { label: 'Pengguna', routeName: 'admin.users.index', icon: 'users' },
         { label: 'Data Master', routeName: 'admin.data-master.index', icon: 'master' },
         { label: 'Pengaturan', routeName: 'profile.edit', icon: 'settings' },
@@ -33,15 +38,23 @@ const menuByRole = {
             icon: 'publication',
         },
         { label: 'Unggah', routeName: 'mahasiswa.publikasi.create', icon: 'upload' },
-        { label: 'Klaim', routeName: 'klaim.index', icon: 'claim' },
-        { label: 'Katalog', routeName: 'katalog', icon: 'catalog' },
+        {
+            label: 'Klaim',
+            routeName: 'klaim.index',
+            icon: 'claim',
+            badgeKey: 'pending_claims_count',
+        },
         { label: 'Profil', routeName: 'profile.edit', icon: 'profile' },
     ],
     dosen: [
         { label: 'Dashboard', routeName: 'dashboard', icon: 'dashboard' },
-        { label: 'Publikasi', routeName: 'publikasi.index', icon: 'publication' },
-        { label: 'Klaim', routeName: 'klaim.index', icon: 'claim' },
-        { label: 'Katalog', routeName: 'katalog', icon: 'catalog' },
+        { label: 'Publikasi', routeName: 'dosen.publikasi.index', icon: 'publication' },
+        {
+            label: 'Klaim',
+            routeName: 'klaim.index',
+            icon: 'claim',
+            badgeKey: 'pending_claims_count',
+        },
         { label: 'Profil', routeName: 'profile.edit', icon: 'profile' },
     ],
 };
@@ -181,7 +194,18 @@ export default function AuthenticatedLayout({
             : savedPreference === 'true';
     });
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const menuItems = menuByRole[user.role] || menuByRole.mahasiswa;
+    const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+    const menuItems = (menuByRole[user.role] || menuByRole.mahasiswa).filter(
+        ({ routeName }) => routeExists(routeName),
+    );
+    const notificationItems = notifications.items || [];
+    const notificationsUrl = user.role === 'admin'
+        ? routeExists('admin.validasi.index')
+            ? route('admin.validasi.index')
+            : null
+        : routeExists('klaim.index')
+          ? route('klaim.index')
+          : null;
     const photoUrl = user.foto
         ? user.foto.startsWith('http') || user.foto.startsWith('/')
             ? user.foto
@@ -268,20 +292,79 @@ export default function AuthenticatedLayout({
                 <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
                     <LiveDateTime />
                     <ThemeCustomizer />
-                    <button
-                        aria-label={
-                            hasPendingNotifications
-                                ? 'Ada notifikasi yang perlu ditinjau'
-                                : 'Tidak ada notifikasi baru'
-                        }
-                        className="theme-card relative grid h-10 w-10 place-items-center rounded-full border shadow-sm hover:text-[var(--color-primary)]"
-                        type="button"
-                    >
-                        <Bell aria-hidden="true" size={18} />
-                        {hasPendingNotifications && (
-                            <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-surface)] bg-rose-500" />
+                    <div className="relative">
+                        <button
+                            aria-expanded={isNotificationsOpen}
+                            aria-label={
+                                hasPendingNotifications
+                                    ? 'Buka notifikasi yang perlu ditinjau'
+                                    : 'Buka notifikasi'
+                            }
+                            className="theme-card relative grid h-10 w-10 place-items-center rounded-full border shadow-sm hover:text-[var(--color-primary)]"
+                            onClick={() =>
+                                setIsNotificationsOpen((isOpen) => !isOpen)
+                            }
+                            type="button"
+                        >
+                            <Bell aria-hidden="true" size={18} />
+                            {hasPendingNotifications && (
+                                <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-surface)] bg-rose-500" />
+                            )}
+                        </button>
+                        {isNotificationsOpen && (
+                            <div
+                                aria-label="Notifikasi terbaru"
+                                className="theme-sheet absolute right-0 top-full z-40 mt-3 grid w-[min(22rem,calc(100vw-2rem))] gap-1 rounded-2xl border p-3 shadow-xl"
+                                role="region"
+                            >
+                                <div className="flex items-center justify-between gap-3 px-2 pb-2">
+                                    <h2 className="text-sm font-bold">
+                                        Notifikasi Terbaru
+                                    </h2>
+                                    <span className="text-xs text-[var(--text-secondary)]">
+                                        {notificationItems.length} item
+                                    </span>
+                                </div>
+                                {notificationItems.length ? (
+                                    <ul className="grid gap-1">
+                                        {notificationItems.map((item) => (
+                                            <li key={`${item.url}-${item.id}`}>
+                                                <Link
+                                                    className="grid gap-1 rounded-xl px-3 py-2.5 transition hover:bg-[var(--bg-subtle)]"
+                                                    href={item.url}
+                                                    onClick={() =>
+                                                        setIsNotificationsOpen(false)
+                                                    }
+                                                >
+                                                    <span className="line-clamp-2 text-sm font-semibold">
+                                                        {item.title}
+                                                    </span>
+                                                    <span className="text-xs text-[var(--text-secondary)]">
+                                                        {item.description}
+                                                    </span>
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="rounded-xl bg-[var(--bg-subtle)] px-3 py-4 text-center text-sm text-[var(--text-secondary)]">
+                                        Tidak ada notifikasi baru.
+                                    </p>
+                                )}
+                                {notificationsUrl && (
+                                    <Link
+                                        className="mt-1 rounded-xl px-3 py-2.5 text-center text-sm font-semibold text-[var(--color-primary)] transition hover:bg-[var(--bg-subtle)]"
+                                        href={notificationsUrl}
+                                        onClick={() =>
+                                            setIsNotificationsOpen(false)
+                                        }
+                                    >
+                                        Lihat Semua
+                                    </Link>
+                                )}
+                            </div>
                         )}
-                    </button>
+                    </div>
                 </div>
             </header>
 
@@ -394,15 +477,22 @@ export default function AuthenticatedLayout({
                                 : 'grid-cols-2'
                         }`}
                     >
-                        {menuItems.map(({ label, routeName, icon }, index) => {
-                            const available = routeExists(routeName);
-                            const href = available ? route(routeName) : '#';
+                        {menuItems.map(({ label, routeName, icon, badgeKey }, index) => {
+                            const href = route(routeName);
                             const active =
-                                available &&
-                                (route().current(routeName) ||
-                                    (routeName === 'mahasiswa.publikasi.index' &&
-                                        (route().current('mahasiswa.publikasi.show') ||
-                                            route().current('mahasiswa.publikasi.edit'))));
+                                route().current(routeName) ||
+                                (routeName === 'mahasiswa.publikasi.index' &&
+                                    (route().current('mahasiswa.publikasi.show') ||
+                                        route().current('mahasiswa.publikasi.edit'))) ||
+                                (routeName === 'dosen.publikasi.index' &&
+                                    route().current('dosen.publikasi.show')) ||
+                                (routeName === 'admin.publikasi.index' &&
+                                    route().current('admin.publikasi.edit')) ||
+                                (routeName === 'admin.validasi.index' &&
+                                    route().current('admin.validasi.show'));
+                            const badgeCount = Number(
+                                badgeKey ? notifications[badgeKey] || 0 : 0,
+                            );
                             const hasRightBorder =
                                 !isCollapsed &&
                                 index % 2 === 0 &&
@@ -449,6 +539,16 @@ export default function AuthenticatedLayout({
                                     {isCollapsed && (
                                         <span className="pointer-events-none absolute left-full z-20 ml-2 whitespace-nowrap rounded-lg bg-slate-900 px-2 py-1 text-xs text-white opacity-0 shadow transition group-hover:opacity-100">
                                             {label}
+                                        </span>
+                                    )}
+                                    {badgeCount > 0 && (
+                                        <span
+                                            aria-label={`${badgeCount} item menunggu`}
+                                            className={`absolute right-2 top-2 grid min-h-5 min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ${
+                                                isCollapsed ? 'right-1 top-1' : ''
+                                            }`}
+                                        >
+                                            {badgeCount > 99 ? '99+' : badgeCount}
                                         </span>
                                     )}
                                 </Link>

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\Publikasi;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +25,34 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $profile = $user->activeProfile();
+        $portofolioPublikasi = Publikasi::query()
+            ->whereHas(
+                'authors',
+                fn (Builder $query) => $query
+                    ->where('user_id', $user->id)
+                    ->where('status_klaim', 'claimed'),
+            )
+            ->with([
+                'bidangIlmu:id,nama_bidang',
+                'jenisPublikasi:id,nama_jenis',
+            ])
+            ->latest()
+            ->paginate(6)
+            ->withQueryString();
+
+        $portofolioPublikasi->through(fn (Publikasi $publikasi): array => [
+            'id' => $publikasi->id,
+            'judul' => $publikasi->judul,
+            'tahun_terbit' => $publikasi->tahun_terbit,
+            'status_validasi' => $publikasi->status_validasi,
+            'bidang_ilmu' => $publikasi->bidangIlmu->nama_bidang,
+            'jenis_publikasi' => $publikasi->jenisPublikasi->nama_jenis,
+            'url' => match ($user->role) {
+                'mahasiswa' => route('mahasiswa.publikasi.show', $publikasi),
+                'dosen' => route('dosen.publikasi.show', $publikasi),
+                default => route('admin.validasi.show', $publikasi),
+            },
+        ]);
 
         return Inertia::render('Profile/Edit', [
             'profile' => [
@@ -35,6 +65,7 @@ class ProfileController extends Controller
             ],
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => session('status'),
+            'portofolioPublikasi' => $portofolioPublikasi,
         ]);
     }
 

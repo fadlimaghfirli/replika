@@ -49,7 +49,7 @@ function createChartPaths(values) {
     };
 }
 
-function PublicationChart({ values, isMahasiswa }) {
+function PublicationChart({ values, isMahasiswa, isDosen }) {
     const { linePath, areaPath, points } = createChartPaths(values);
 
     return (
@@ -59,7 +59,9 @@ function PublicationChart({ values, isMahasiswa }) {
                     <h2 className="text-base font-bold">
                         {isMahasiswa
                             ? 'Aktivitas Publikasi Saya Tahun Ini'
-                            : 'Publikasi Tahun Ini'}
+                            : isDosen
+                              ? 'Publikasi Prodi Tahun Ini'
+                              : 'Publikasi Tahun Ini'}
                     </h2>
                     <p className="mt-1 text-sm text-[var(--text-secondary)]">
                         Jumlah publikasi berdasarkan bulan pencatatan.
@@ -150,10 +152,12 @@ function PublicationChart({ values, isMahasiswa }) {
 
 export default function Dashboard({
     isMahasiswa = false,
+    isDosen = false,
     totalPublikasi = 0,
     menungguValidasi = 0,
     perluRevisi = 0,
     totalMahasiswa = 0,
+    totalPublikasiProdi = 0,
     monthlyPublications = [],
 }) {
     const { preferences } = useTheme();
@@ -189,7 +193,31 @@ export default function Dashboard({
                   iconClass: 'bg-rose-50 text-rose-600',
               },
           ]
-        : [
+        : isDosen
+          ? [
+                {
+                    label: 'Publikasi Terklaim',
+                    value: totalPublikasi,
+                    note: 'Karya yang telah Anda konfirmasi sebagai penulis',
+                    Icon: BookOpen,
+                    iconClass: 'bg-emerald-50 text-emerald-600',
+                },
+                {
+                    label: 'Menunggu Klaim',
+                    value: menungguValidasi,
+                    note: 'Permintaan kolaborasi yang perlu ditinjau',
+                    Icon: Clock3,
+                    iconClass: 'bg-amber-50 text-amber-600',
+                },
+                {
+                    label: 'Total Publikasi Prodi',
+                    value: totalPublikasiProdi,
+                    note: 'Seluruh rekam karya ilmiah program studi',
+                    Icon: GraduationCap,
+                    iconClass: 'bg-blue-50 text-blue-600',
+                },
+            ]
+          : [
               {
                   label: 'Total Publikasi',
                   value: totalPublikasi,
@@ -337,6 +365,7 @@ export default function Dashboard({
                 </section>
 
                 <PublicationChart
+                    isDosen={isDosen}
                     isMahasiswa={isMahasiswa}
                     values={chartValues}
                 />
