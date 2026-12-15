@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Author;
+use App\Models\Publikasi;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -32,7 +34,27 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => fn (): ?array => $request->user()
+                    ? [
+                        ...$request->user()->only('id', 'name', 'email', 'role'),
+                        'foto' => $request->user()->activeProfile()?->foto,
+                    ]
+                    : null,
+            ],
+            'flash' => [
+                'success' => fn (): ?string => $request->session()->get('success'),
+                'error' => fn (): ?string => $request->session()->get('error'),
+            ],
+            'notifications' => [
+                'pending_claims_count' => fn (): int => $request->user()
+                    ? Author::query()
+                        ->where('user_id', $request->user()->id)
+                        ->where('status_klaim', 'pending')
+                        ->count()
+                    : 0,
+                'pending_validations_count' => fn (): int => $request->user()?->isAdmin()
+                    ? Publikasi::query()->where('status_validasi', 'pending')->count()
+                    : 0,
             ],
         ];
     }

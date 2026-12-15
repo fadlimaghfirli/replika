@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Models\Mahasiswa;
+use App\Models\Publikasi;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -15,7 +17,24 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
+    $currentYearStart = now()->startOfYear();
+    $currentYearEnd = now()->endOfYear();
+    $monthlyPublications = array_fill(1, 12, 0);
+
+    Publikasi::query()
+        ->whereBetween('created_at', [$currentYearStart, $currentYearEnd])
+        ->get(['created_at'])
+        ->each(function (Publikasi $publikasi) use (&$monthlyPublications): void {
+            $month = (int) $publikasi->created_at->format('n');
+            $monthlyPublications[$month]++;
+        });
+
+    return Inertia::render('Dashboard', [
+        'totalPublikasi' => Publikasi::query()->count(),
+        'menungguValidasi' => Publikasi::query()->where('status_validasi', 'pending')->count(),
+        'totalMahasiswa' => Mahasiswa::query()->count(),
+        'monthlyPublications' => array_values($monthlyPublications),
+    ]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
