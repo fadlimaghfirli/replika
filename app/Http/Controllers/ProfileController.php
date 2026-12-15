@@ -7,9 +7,12 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 
 class ProfileController extends Controller
 {
@@ -18,8 +21,19 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+        $profile = $user->activeProfile();
+
         return Inertia::render('Profile/Edit', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'profile' => [
+                'nim' => $profile?->nim,
+                'angkatan' => $profile?->angkatan,
+                'nidn' => $profile?->nidn,
+                'bidang_riset' => $profile?->bidang_riset,
+                'nip' => $profile?->nip,
+                'foto' => $profile?->foto,
+            ],
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => session('status'),
         ]);
     }
@@ -29,15 +43,82 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $validated = $request->validated();
+        $oldPhotoPath = match ($user->role) {
+            'mahasiswa' => $user->mahasiswa()->value('foto'),
+            'dosen' => $user->dosen()->value('foto'),
+            'admin' => $user->admin()->value('foto'),
+            default => null,
+        };
+        $newPhotoPath = null;
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        if ($request->hasFile('foto')) {
+            $newPhotoPath = $request->file('foto')->store('profiles', 'public');
+
+            if ($newPhotoPath === false) {
+                throw new RuntimeException('Foto profil gagal disimpan.');
+            }
         }
 
-        $request->user()->save();
+        try {
+            DB::transaction(function () use ($user, $validated, $newPhotoPath, $oldPhotoPath): void {
+                $user->fill([
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                ]);
 
-        return Redirect::route('profile.edit');
+                if ($user->isDirty('email')) {
+                    $user->email_verified_at = null;
+                }
+
+                $user->save();
+                $photoPath = $newPhotoPath ?? $oldPhotoPath;
+
+                foreach (['mahasiswa', 'dosen', 'admin'] as $profileRelation) {
+                    $user->{$profileRelation}()->update([
+                        'nama' => $validated['name'],
+                        'foto' => $photoPath,
+                    ]);
+                }
+
+                $profileAttributes = [
+                    'nama' => $validated['name'],
+                    'foto' => $photoPath,
+                ];
+
+                if ($user->isMahasiswa()) {
+                    $user->mahasiswa()->updateOrCreate(['user_id' => $user->id], [
+                        ...$profileAttributes,
+                        'nim' => $validated['nim'],
+                        'angkatan' => $validated['angkatan'],
+                    ]);
+                } elseif ($user->isDosen()) {
+                    $user->dosen()->updateOrCreate(['user_id' => $user->id], [
+                        ...$profileAttributes,
+                        'nidn' => $validated['nidn'],
+                        'bidang_riset' => $validated['bidang_riset'] ?? null,
+                    ]);
+                } elseif ($user->isAdmin()) {
+                    $user->admin()->updateOrCreate(['user_id' => $user->id], [
+                        ...$profileAttributes,
+                        'nip' => $validated['nip'],
+                    ]);
+                }
+            });
+        } catch (\Throwable $exception) {
+            if ($newPhotoPath !== null) {
+                Storage::disk('public')->delete($newPhotoPath);
+            }
+
+            throw $exception;
+        }
+
+        if ($newPhotoPath !== null && $oldPhotoPath !== null && $oldPhotoPath !== $newPhotoPath) {
+            Storage::disk('public')->delete($oldPhotoPath);
+        }
+
+        return Redirect::route('profile.edit')->with('success', 'Profil berhasil diperbarui.');
     }
 
     /**

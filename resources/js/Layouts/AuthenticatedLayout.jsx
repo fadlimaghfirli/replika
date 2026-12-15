@@ -17,9 +17,9 @@ const menuByRole = {
         { label: 'Dashboard', routeName: 'dashboard', icon: 'dashboard' },
         { label: 'Publikasi', routeName: 'publikasi.index', icon: 'publication' },
         { label: 'Validasi', routeName: 'validasi.index', icon: 'validation' },
-        { label: 'Pengguna', routeName: 'pengguna.index', icon: 'users' },
-        { label: 'Data Master', routeName: 'data-master.index', icon: 'master' },
-        { label: 'Pengaturan', routeName: 'pengaturan.index', icon: 'settings' },
+        { label: 'Pengguna', routeName: 'admin.users.index', icon: 'users' },
+        { label: 'Data Master', routeName: 'admin.data-master.index', icon: 'master' },
+        { label: 'Pengaturan', routeName: 'profile.edit', icon: 'settings' },
     ],
     mahasiswa: [
         {
@@ -324,14 +324,14 @@ export default function AuthenticatedLayout({
                                     <div className="theme-sheet absolute right-0 top-full z-30 mt-2 grid min-w-40 gap-1 rounded-2xl border p-2 shadow-lg">
                                         <Link
                                             className="rounded-xl px-3 py-2 text-sm hover:bg-[var(--bg-subtle)]"
-                                            href="/profile"
+                                            href={route('profile.edit')}
                                         >
                                             Profil
                                         </Link>
                                         <Link
                                             as="button"
                                             className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-[var(--bg-subtle)]"
-                                            href="/logout"
+                                            href={route('logout')}
                                             method="post"
                                         >
                                             <LogOut
