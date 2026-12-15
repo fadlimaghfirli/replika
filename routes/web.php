@@ -2,9 +2,10 @@
 
 use App\Http\Controllers\Admin\DataMasterController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DokumenPublikasiController;
+use App\Http\Controllers\Mahasiswa\PublikasiController as MahasiswaPublikasiController;
 use App\Http\Controllers\ProfileController;
-use App\Models\Mahasiswa;
-use App\Models\Publikasi;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -18,26 +19,9 @@ Route::get('/', function () {
     ]);
 });
 
-Route::get('/dashboard', function () {
-    $currentYearStart = now()->startOfYear();
-    $currentYearEnd = now()->endOfYear();
-    $monthlyPublications = array_fill(1, 12, 0);
-
-    Publikasi::query()
-        ->whereBetween('created_at', [$currentYearStart, $currentYearEnd])
-        ->get(['created_at'])
-        ->each(function (Publikasi $publikasi) use (&$monthlyPublications): void {
-            $month = (int) $publikasi->created_at->format('n');
-            $monthlyPublications[$month]++;
-        });
-
-    return Inertia::render('Dashboard', [
-        'totalPublikasi' => Publikasi::query()->count(),
-        'menungguValidasi' => Publikasi::query()->where('status_validasi', 'pending')->count(),
-        'totalMahasiswa' => Mahasiswa::query()->count(),
-        'monthlyPublications' => array_values($monthlyPublications),
-    ]);
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', DashboardController::class)
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -62,5 +46,23 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::patch('/users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
 });
+
+Route::middleware(['auth', 'role:mahasiswa'])
+    ->prefix('mahasiswa')
+    ->name('mahasiswa.')
+    ->group(function () {
+        Route::get('/publikasi', [MahasiswaPublikasiController::class, 'index'])->name('publikasi.index');
+        Route::get('/publikasi/create', [MahasiswaPublikasiController::class, 'create'])->name('publikasi.create');
+        Route::post('/publikasi', [MahasiswaPublikasiController::class, 'store'])->name('publikasi.store');
+        Route::get('/publikasi/{publikasi}', [MahasiswaPublikasiController::class, 'show'])->name('publikasi.show');
+        Route::get('/publikasi/{publikasi}/edit', [MahasiswaPublikasiController::class, 'edit'])->name('publikasi.edit');
+        Route::put('/publikasi/{publikasi}', [MahasiswaPublikasiController::class, 'update'])->name('publikasi.update');
+        Route::delete('/publikasi/{publikasi}', [MahasiswaPublikasiController::class, 'destroy'])->name('publikasi.destroy');
+    });
+
+Route::get('/dokumen/{dokumen}/download', [DokumenPublikasiController::class, 'download'])
+    ->name('dokumen.download');
+Route::get('/dokumen/{dokumen}/preview', [DokumenPublikasiController::class, 'preview'])
+    ->name('dokumen.preview');
 
 require __DIR__.'/auth.php';

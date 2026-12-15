@@ -1,5 +1,5 @@
-import { Head } from '@inertiajs/react';
-import { ArrowUpRight, BookOpen, Clock3, GraduationCap } from 'lucide-react';
+import { Head, Link } from '@inertiajs/react';
+import { ArrowUpRight, BookOpen, Clock3, GraduationCap, RotateCcw, Upload } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -49,7 +49,7 @@ function createChartPaths(values) {
     };
 }
 
-function PublicationChart({ values }) {
+function PublicationChart({ values, isMahasiswa }) {
     const { linePath, areaPath, points } = createChartPaths(values);
 
     return (
@@ -57,7 +57,9 @@ function PublicationChart({ values }) {
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h2 className="text-base font-bold">
-                        Publikasi Tahun Ini
+                        {isMahasiswa
+                            ? 'Aktivitas Publikasi Saya Tahun Ini'
+                            : 'Publikasi Tahun Ini'}
                     </h2>
                     <p className="mt-1 text-sm text-[var(--text-secondary)]">
                         Jumlah publikasi berdasarkan bulan pencatatan.
@@ -147,8 +149,10 @@ function PublicationChart({ values }) {
 }
 
 export default function Dashboard({
+    isMahasiswa = false,
     totalPublikasi = 0,
     menungguValidasi = 0,
+    perluRevisi = 0,
     totalMahasiswa = 0,
     monthlyPublications = [],
 }) {
@@ -161,29 +165,53 @@ export default function Dashboard({
         (_, index) => monthlyPublications[index] || 0,
     );
 
-    const metrics = [
-        {
-            label: 'Total Publikasi',
-            value: totalPublikasi,
-            note: 'Seluruh rekam karya ilmiah',
-            Icon: BookOpen,
-            iconClass: 'bg-blue-50 text-blue-600',
-        },
-        {
-            label: 'Menunggu Persetujuan',
-            value: menungguValidasi,
-            note: 'Ajuan menunggu validasi admin',
-            Icon: Clock3,
-            iconClass: 'bg-amber-50 text-amber-600',
-        },
-        {
-            label: 'Mahasiswa Aktif',
-            value: totalMahasiswa,
-            note: 'Akun mahasiswa terdaftar',
-            Icon: GraduationCap,
-            iconClass: 'bg-emerald-50 text-emerald-600',
-        },
-    ];
+    const metrics = isMahasiswa
+        ? [
+              {
+                  label: 'Publikasi Saya',
+                  value: totalPublikasi,
+                  note: 'Karya yang mencantumkan Anda sebagai penulis',
+                  Icon: BookOpen,
+                  iconClass: 'bg-blue-50 text-blue-600',
+              },
+              {
+                  label: 'Menunggu Validasi',
+                  value: menungguValidasi,
+                  note: 'Ajuan yang sedang ditinjau admin',
+                  Icon: Clock3,
+                  iconClass: 'bg-amber-50 text-amber-600',
+              },
+              {
+                  label: 'Perlu Revisi',
+                  value: perluRevisi,
+                  note: 'Publikasi yang perlu diperbaiki',
+                  Icon: RotateCcw,
+                  iconClass: 'bg-rose-50 text-rose-600',
+              },
+          ]
+        : [
+              {
+                  label: 'Total Publikasi',
+                  value: totalPublikasi,
+                  note: 'Seluruh rekam karya ilmiah',
+                  Icon: BookOpen,
+                  iconClass: 'bg-blue-50 text-blue-600',
+              },
+              {
+                  label: 'Menunggu Persetujuan',
+                  value: menungguValidasi,
+                  note: 'Ajuan menunggu validasi admin',
+                  Icon: Clock3,
+                  iconClass: 'bg-amber-50 text-amber-600',
+              },
+              {
+                  label: 'Mahasiswa Aktif',
+                  value: totalMahasiswa,
+                  note: 'Akun mahasiswa terdaftar',
+                  Icon: GraduationCap,
+                  iconClass: 'bg-emerald-50 text-emerald-600',
+              },
+          ];
 
     useEffect(() => {
         const cards = cardRefs.current.filter(Boolean);
@@ -227,13 +255,38 @@ export default function Dashboard({
         }, rootRef);
 
         return () => animationContext.revert();
-    }, [preferences.reduceMotion, totalPublikasi, menungguValidasi, totalMahasiswa]);
+    }, [
+        preferences.reduceMotion,
+        totalPublikasi,
+        menungguValidasi,
+        perluRevisi,
+        totalMahasiswa,
+    ]);
 
     return (
         <AuthenticatedLayout breadcrumb="Dashboard">
             <Head title="Dashboard" />
 
             <div ref={rootRef} className="grid gap-6">
+                {isMahasiswa && (
+                    <section className="flex flex-col gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h1 className="text-xl font-bold tracking-tight">
+                                Ringkasan Publikasi Saya
+                            </h1>
+                            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                                Pantau status karya ilmiah dan kirim publikasi baru.
+                            </p>
+                        </div>
+                        <Link
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[var(--color-primary-hover)]"
+                            href={route('mahasiswa.publikasi.create')}
+                        >
+                            <Upload aria-hidden="true" size={17} />
+                            Unggah Publikasi
+                        </Link>
+                    </section>
+                )}
                 <section
                     aria-label="Ringkasan statistik"
                     className="grid grid-cols-1 gap-5 md:grid-cols-3"
@@ -283,7 +336,10 @@ export default function Dashboard({
                     ))}
                 </section>
 
-                <PublicationChart values={chartValues} />
+                <PublicationChart
+                    isMahasiswa={isMahasiswa}
+                    values={chartValues}
+                />
             </div>
         </AuthenticatedLayout>
     );

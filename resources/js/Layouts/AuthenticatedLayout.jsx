@@ -29,10 +29,10 @@ const menuByRole = {
         },
         {
             label: 'Publikasi Saya',
-            routeName: 'publikasi-saya.index',
+            routeName: 'mahasiswa.publikasi.index',
             icon: 'publication',
         },
-        { label: 'Unggah', routeName: 'publikasi.create', icon: 'upload' },
+        { label: 'Unggah', routeName: 'mahasiswa.publikasi.create', icon: 'upload' },
         { label: 'Klaim', routeName: 'klaim.index', icon: 'claim' },
         { label: 'Katalog', routeName: 'katalog', icon: 'catalog' },
         { label: 'Profil', routeName: 'profile.edit', icon: 'profile' },
@@ -399,7 +399,10 @@ export default function AuthenticatedLayout({
                             const href = available ? route(routeName) : '#';
                             const active =
                                 available &&
-                                route().current(routeName);
+                                (route().current(routeName) ||
+                                    (routeName === 'mahasiswa.publikasi.index' &&
+                                        (route().current('mahasiswa.publikasi.show') ||
+                                            route().current('mahasiswa.publikasi.edit'))));
                             const hasRightBorder =
                                 !isCollapsed &&
                                 index % 2 === 0 &&
