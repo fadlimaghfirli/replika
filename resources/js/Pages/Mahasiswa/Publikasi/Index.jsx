@@ -284,22 +284,35 @@ export default function Index({ publikasis, filters, summary }) {
                     aria-label="Halaman daftar publikasi"
                     className="mt-6 flex flex-wrap justify-center gap-2"
                 >
-                    {publikasis.links.map((link, index) => (
-                        <Link
-                            aria-current={link.active ? 'page' : undefined}
-                            className={`rounded-lg border px-3 py-2 text-sm ${
-                                link.active
-                                    ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
-                                    : 'border-[var(--border-color)] text-[var(--text-secondary)]'
-                            } ${!link.url ? 'pointer-events-none opacity-50' : ''}`}
-                            href={link.url || '#'}
-                            key={`${link.label}-${index}`}
-                        >
-                            {link.label
-                                .replace('&laquo;', '‹')
-                                .replace('&raquo;', '›')}
-                        </Link>
-                    ))}
+                    {publikasis.links.map((link, index) => {
+                        const className = `rounded-lg border px-3 py-2 text-sm ${
+                            link.active
+                                ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
+                                : 'border-[var(--border-color)] text-[var(--text-secondary)]'
+                        } ${!link.url ? 'pointer-events-none opacity-50' : ''}`;
+                        const label = link.label
+                            .replace('&laquo;', '‹')
+                            .replace('&raquo;', '›');
+
+                        return link.url ? (
+                            <Link
+                                aria-current={link.active ? 'page' : undefined}
+                                className={className}
+                                href={link.url}
+                                key={`${link.label}-${index}`}
+                            >
+                                {label}
+                            </Link>
+                        ) : (
+                            <span
+                                aria-disabled="true"
+                                className={className}
+                                key={`${link.label}-${index}`}
+                            >
+                                {label}
+                            </span>
+                        );
+                    })}
                 </nav>
             )}
 

@@ -12,7 +12,7 @@ function labelForLink(label) {
     return label.replace(/&laquo;|&raquo;/g, '');
 }
 
-export default function Pagination({ links = [] }) {
+export default function Pagination({ links = [], preserveState = false }) {
     if (links.length < 2) {
         return null;
     }
@@ -34,6 +34,7 @@ export default function Pagination({ links = [] }) {
                         href={link.url}
                         key={`${link.label}-${index}`}
                         preserveScroll
+                        preserveState={preserveState}
                     >
                         {label}
                     </Link>

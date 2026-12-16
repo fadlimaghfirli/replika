@@ -3,12 +3,16 @@
 namespace Tests\Feature;
 
 use App\Models\Admin;
+use App\Models\BidangIlmu;
 use App\Models\Dosen;
+use App\Models\JenisPublikasi;
 use App\Models\Mahasiswa;
+use App\Models\Publikasi;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -94,6 +98,32 @@ class ProfileTest extends TestCase
             'nidn' => '0015088704',
             'bidang_riset' => 'Rekayasa Perangkat Lunak',
         ]);
+    }
+
+    public function test_profile_portfolio_contains_only_publications_claimed_by_the_user(): void
+    {
+        $user = User::factory()->create(['role' => 'dosen']);
+        $field = BidangIlmu::create(['nama_bidang' => 'Pendidikan Informatika']);
+        $type = JenisPublikasi::create(['nama_jenis' => 'Artikel Jurnal']);
+        $claimedPublication = $this->createPortfolioPublication(
+            $user,
+            $field,
+            $type,
+            'claimed',
+        );
+        $this->createPortfolioPublication($user, $field, $type, 'pending');
+
+        $this->actingAs($user)
+            ->get(route('profile.edit'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Profile/Edit')
+                ->has('portofolioPublikasi.data', 1)
+                ->where('portofolioPublikasi.data.0.id', $claimedPublication->id)
+                ->where(
+                    'portofolioPublikasi.data.0.url',
+                    route('dosen.publikasi.show', $claimedPublication),
+                )
+            );
     }
 
     public function test_admin_profile_information_is_updated(): void
@@ -184,5 +214,29 @@ class ProfileTest extends TestCase
             'foto' => $foto,
             'angkatan' => '2022',
         ]);
+    }
+
+    private function createPortfolioPublication(
+        User $user,
+        BidangIlmu $bidangIlmu,
+        JenisPublikasi $jenisPublikasi,
+        string $claimStatus,
+    ): Publikasi {
+        $publikasi = Publikasi::create([
+            'bidang_ilmu_id' => $bidangIlmu->id,
+            'jenis_publikasi_id' => $jenisPublikasi->id,
+            'judul' => 'Portofolio '.$claimStatus,
+            'abstrak' => 'Abstrak karya ilmiah.',
+            'kata_kunci' => 'portofolio, uji',
+            'tahun_terbit' => now()->year,
+            'status_validasi' => 'approved',
+        ]);
+        $publikasi->authors()->create([
+            'user_id' => $user->id,
+            'urutan_author' => 1,
+            'status_klaim' => $claimStatus,
+        ]);
+
+        return $publikasi;
     }
 }

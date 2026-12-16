@@ -360,25 +360,38 @@ export default function Index({ users, filters, summary }) {
                     aria-label="Halaman daftar pengguna"
                     className="mt-5 flex flex-wrap justify-end gap-2"
                 >
-                    {users.links.map((link, index) => (
-                        <Link
-                            aria-current={link.active ? 'page' : undefined}
-                            className={`rounded-lg border px-3 py-2 text-xs ${
-                                link.active
-                                    ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
-                                    : 'border-[var(--border-color)] text-[var(--text-secondary)]'
-                            } ${!link.url ? 'pointer-events-none opacity-40' : ''}`}
-                            href={link.url || '#'}
-                            key={`${link.label}-${index}`}
-                            preserveScroll
-                        >
-                            {link.label
-                                .replace('&laquo;', '‹')
-                                .replace('&raquo;', '›')
-                                .replace('Previous', 'Sebelumnya')
-                                .replace('Next', 'Berikutnya')}
-                        </Link>
-                    ))}
+                    {users.links.map((link, index) => {
+                        const className = `rounded-lg border px-3 py-2 text-xs ${
+                            link.active
+                                ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
+                                : 'border-[var(--border-color)] text-[var(--text-secondary)]'
+                        } ${!link.url ? 'pointer-events-none opacity-40' : ''}`;
+                        const label = link.label
+                            .replace('&laquo;', '‹')
+                            .replace('&raquo;', '›')
+                            .replace('Previous', 'Sebelumnya')
+                            .replace('Next', 'Berikutnya');
+
+                        return link.url ? (
+                            <Link
+                                aria-current={link.active ? 'page' : undefined}
+                                className={className}
+                                href={link.url}
+                                key={`${link.label}-${index}`}
+                                preserveScroll
+                            >
+                                {label}
+                            </Link>
+                        ) : (
+                            <span
+                                aria-disabled="true"
+                                className={className}
+                                key={`${link.label}-${index}`}
+                            >
+                                {label}
+                            </span>
+                        );
+                    })}
                 </nav>
             )}
 

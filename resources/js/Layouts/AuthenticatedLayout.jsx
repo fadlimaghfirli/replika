@@ -44,6 +44,7 @@ const menuByRole = {
             icon: 'claim',
             badgeKey: 'pending_claims_count',
         },
+        { label: 'Katalog', routeName: 'katalog.index', icon: 'catalog' },
         { label: 'Profil', routeName: 'profile.edit', icon: 'profile' },
     ],
     dosen: [
@@ -55,6 +56,7 @@ const menuByRole = {
             icon: 'claim',
             badgeKey: 'pending_claims_count',
         },
+        { label: 'Katalog', routeName: 'katalog.index', icon: 'catalog' },
         { label: 'Profil', routeName: 'profile.edit', icon: 'profile' },
     ],
 };
@@ -249,26 +251,36 @@ export default function AuthenticatedLayout({
 
                 <nav
                     aria-label="Navigasi utama"
-                    className="hidden shrink-0 items-center gap-5 lg:flex"
+                    className="hidden shrink-0 items-center gap-4 xl:flex"
                 >
-                    <Link
-                        className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        href="/"
-                    >
-                        Beranda
-                    </Link>
-                    <Link
-                        className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        href="#tentang"
-                    >
-                        Tentang
-                    </Link>
-                    <Link
-                        className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        href="#panduan"
-                    >
-                        Panduan
-                    </Link>
+                    {[
+                        { label: 'Beranda', routeName: 'home' },
+                        { label: 'Katalog', routeName: 'katalog.index' },
+                        { label: 'Tentang', routeName: 'public.tentang' },
+                        { label: 'Panduan', routeName: 'public.panduan' },
+                    ]
+                        .filter(({ routeName }) => routeExists(routeName))
+                        .map(({ label, routeName }) => {
+                            const active =
+                                route().current(routeName) ||
+                                (routeName === 'katalog.index' &&
+                                    route().current('katalog.show'));
+
+                            return (
+                                <Link
+                                    aria-current={active ? 'page' : undefined}
+                                    className={`text-sm font-medium transition ${
+                                        active
+                                            ? 'text-[var(--color-primary)]'
+                                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                    }`}
+                                    href={route(routeName)}
+                                    key={routeName}
+                                >
+                                    {label}
+                                </Link>
+                            );
+                        })}
                 </nav>
 
                 <button
@@ -489,7 +501,9 @@ export default function AuthenticatedLayout({
                                 (routeName === 'admin.publikasi.index' &&
                                     route().current('admin.publikasi.edit')) ||
                                 (routeName === 'admin.validasi.index' &&
-                                    route().current('admin.validasi.show'));
+                                    route().current('admin.validasi.show')) ||
+                                (routeName === 'katalog.index' &&
+                                    route().current('katalog.show'));
                             const badgeCount = Number(
                                 badgeKey ? notifications[badgeKey] || 0 : 0,
                             );

@@ -20,6 +20,7 @@ class DashboardTest extends TestCase
 
         $response = $this->actingAs($admin)->get('/dashboard');
 
+        $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Dashboard')
             ->where('totalPublikasi', 3)

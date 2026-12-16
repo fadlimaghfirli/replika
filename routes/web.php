@@ -10,18 +10,15 @@ use App\Http\Controllers\Dosen\PublikasiController as DosenPublikasiController;
 use App\Http\Controllers\KlaimPublikasiController;
 use App\Http\Controllers\Mahasiswa\PublikasiController as MahasiswaPublikasiController;
 use App\Http\Controllers\ProfileController;
-use Illuminate\Foundation\Application;
+use App\Http\Controllers\PublicRepositoryController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
-});
+Route::get('/', [PublicRepositoryController::class, 'home'])->name('home');
+Route::get('/katalog', [PublicRepositoryController::class, 'index'])->name('katalog.index');
+Route::get('/katalog/{publikasi}', [PublicRepositoryController::class, 'show'])->name('katalog.show');
+Route::get('/tentang', [PublicRepositoryController::class, 'tentang'])->name('public.tentang');
+Route::get('/panduan', [PublicRepositoryController::class, 'panduan'])->name('public.panduan');
+Route::get('/search/quick', [PublicRepositoryController::class, 'searchQuick'])->name('search.quick');
 
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'verified'])

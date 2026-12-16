@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Author;
 use App\Models\BidangIlmu;
 use App\Models\JenisPublikasi;
 use App\Models\Publikasi;
@@ -51,6 +52,33 @@ class DashboardControllerTest extends TestCase
                 ->where('menungguValidasi', 1)
                 ->where('perluRevisi', 1)
                 ->where('monthlyPublications.2', 2)
+            );
+    }
+
+    public function test_dosen_dashboard_shows_claim_counts_and_total_program_publications(): void
+    {
+        $this->travelTo('2026-03-15 12:00:00');
+        $dosen = User::factory()->create(['role' => 'dosen']);
+        $student = User::factory()->create(['role' => 'mahasiswa']);
+        $field = BidangIlmu::create(['nama_bidang' => 'Pendidikan Informatika']);
+        $type = JenisPublikasi::create(['nama_jenis' => 'Artikel Jurnal']);
+        $this->createPublication($dosen, $field, $type, 'approved');
+        $pendingClaim = $this->createPublication($student, $field, $type, 'pending');
+        Author::create([
+            'publikasi_id' => $pendingClaim->id,
+            'user_id' => $dosen->id,
+            'urutan_author' => 2,
+            'status_klaim' => 'pending',
+        ]);
+
+        $this->actingAs($dosen)
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard')
+                ->where('isDosen', true)
+                ->where('totalPublikasi', 1)
+                ->where('menungguValidasi', 1)
+                ->where('totalPublikasiProdi', 2)
             );
     }
 
