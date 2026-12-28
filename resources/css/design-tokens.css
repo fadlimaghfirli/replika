@@ -1,0 +1,96 @@
+@theme {
+    /* ========================================
+       REPLIKA — Color Palette
+       ======================================== */
+
+    --color-replika-background: #ffffff;
+    --color-replika-background-alt: #fafbfc;
+    --color-replika-background-3: #f1f5f9;
+
+    --color-replika-surface: #eaecf0;
+    --color-replika-surface-alt: #e2e8f0;
+    --color-replika-surface-3: #ffedd4;
+    --color-replika-surface-4: #dbeafe;
+
+    --color-replika-accent: #94a3b8;
+    --color-replika-accent-alt: #adb8cc;
+    --color-replika-accent-3: #6b7a99;
+    --color-replika-accent-4: #4d5e80;
+    --color-replika-accent-5: #3361ff;
+    --color-replika-accent-6: #62748e;
+    --color-replika-accent-7: #009966;
+    --color-replika-accent-8: #f54900;
+    --color-replika-accent-9: #155dfc;
+    --color-replika-accent-10: #d0fae5;
+    --color-replika-accent-11: #00bc7d;
+    --color-replika-accent-12: #2b7fff;
+    --color-replika-accent-13: #3b82f6;
+
+    --color-replika-text-primary: #000000;
+
+    /* ========================================
+       REPLIKA — Typography
+       ======================================== */
+
+    --text-replika-display: 20px;
+    --text-replika-display--font-weight: 900;
+
+    --text-replika-body-bold: 16px;
+    --text-replika-body-bold--font-weight: 700;
+
+    --text-replika-body-sm-semibold: 14px;
+    --text-replika-body-sm-semibold--font-weight: 600;
+
+    --text-replika-body-sm-bold: 14px;
+    --text-replika-body-sm-bold--font-weight: 700;
+
+    --text-replika-caption-bold: 12px;
+    --text-replika-caption-bold--font-weight: 700;
+
+    /* ========================================
+       REPLIKA — Spacing
+       ======================================== */
+
+    --spacing-replika-2: 2px;
+    --spacing-replika-4: 4px;
+    --spacing-replika-5: 5px;
+    --spacing-replika-6: 6px;
+    --spacing-replika-8: 8px;
+    --spacing-replika-10: 10px;
+    --spacing-replika-12: 12px;
+    --spacing-replika-15: 15px;
+    --spacing-replika-20: 20px;
+    --spacing-replika-24: 24px;
+    --spacing-replika-28: 28px;
+    --spacing-replika-29: 29px;
+    --spacing-replika-30: 30px;
+    --spacing-replika-32: 32px;
+    --spacing-replika-34: 34px;
+    --spacing-replika-39: 39px;
+    --spacing-replika-40: 40px;
+    --spacing-replika-59: 59px;
+    --spacing-replika-100: 100px;
+    --spacing-replika-157: 157px;
+    --spacing-replika-180: 180px;
+
+    /* ========================================
+       REPLIKA — Border Radius
+       ======================================== */
+
+    --radius-replika-5: 5px;
+    --radius-replika-10: 10px;
+    --radius-replika-12: 12px;
+    --radius-replika-14: 14px;
+    --radius-replika-15: 15px;
+    --radius-replika-20: 20px;
+    --radius-replika-500: 500px;
+    --radius-replika-999: 999px;
+
+    /* ========================================
+       REPLIKA — Elevation
+       ======================================== */
+
+    --shadow-replika-1: 0px 3px 10px 2px rgb(0 0 0 / 3%);
+    --shadow-replika-2: 0px 4px 14px 0px rgb(0 0 0 / 8%);
+    --shadow-replika-3: 0px 8px 30px 2px rgb(0 0 0 / 3%);
+}
