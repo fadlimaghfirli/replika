@@ -1,8 +1,11 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
+use Laravel\Fortify\Fortify;
+use PragmaRX\Google2FA\Google2FA;
 
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
@@ -10,17 +13,25 @@ test('login screen can be rendered', function () {
     $response->assertOk();
 });
 
-test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+test('users are redirected to their role dashboard after login', function (
+    UserRole $role,
+    string $routeName,
+) {
+    $user = User::factory()->withRole($role)->create();
 
     $response = $this->post(route('login.store'), [
         'email' => $user->email,
         'password' => 'password',
     ]);
 
-    $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
-});
+    $this->assertAuthenticatedAs($user);
+
+    $response->assertRedirect(route($routeName));
+})->with([
+    'admin' => [UserRole::Admin, 'admin.dashboard'],
+    'mahasiswa' => [UserRole::Mahasiswa, 'mahasiswa.dashboard'],
+    'dosen' => [UserRole::Dosen, 'dosen.dashboard'],
+]);
 
 test('users with two factor enabled are redirected to two factor challenge', function () {
     $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
@@ -39,8 +50,44 @@ test('users with two factor enabled are redirected to two factor challenge', fun
 
     $response->assertRedirect(route('two-factor.login'));
     $response->assertSessionHas('login.id', $user->id);
+
     $this->assertGuest();
 });
+
+test('users completing two factor authentication are redirected to their role dashboard', function (
+    UserRole $role,
+    string $routeName,
+) {
+    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
+
+    $user = User::factory()
+        ->withRole($role)
+        ->withTwoFactor()
+        ->create();
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect(route('two-factor.login'));
+
+    $secret = (string) Fortify::currentEncrypter()->decrypt(
+        $user->two_factor_secret,
+    );
+
+    $code = app(Google2FA::class)->getCurrentOtp($secret);
+
+    $response = $this->post(route('two-factor.login.store'), [
+        'code' => $code,
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+
+    $response->assertRedirect(route($routeName));
+})->with([
+    'admin' => [UserRole::Admin, 'admin.dashboard'],
+    'mahasiswa' => [UserRole::Mahasiswa, 'mahasiswa.dashboard'],
+    'dosen' => [UserRole::Dosen, 'dosen.dashboard'],
+]);
 
 test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
@@ -66,7 +113,10 @@ test('users can logout', function () {
 test('users are rate limited', function () {
     $user = User::factory()->create();
 
-    RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
+    RateLimiter::increment(
+        md5('login'.implode('|', [$user->email, '127.0.0.1'])),
+        amount: 5,
+    );
 
     $response = $this->post(route('login.store'), [
         'email' => $user->email,
