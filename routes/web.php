@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\MasterDataController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/admin/dashboard', DashboardController::class)
         ->middleware('role:admin')
         ->name('admin.dashboard');
+
+    Route::middleware('role:admin')
+        ->prefix('admin/data-master')
+        ->name('admin.master-data.')
+        ->controller(MasterDataController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/{group}', 'store')->name('store');
+            Route::put('/{group}/{id}', 'update')->whereNumber('id')->name('update');
+            Route::patch('/{group}/{id}/status', 'status')->whereNumber('id')->name('status');
+            Route::delete('/{group}/{id}', 'destroy')->whereNumber('id')->name('destroy');
+        });
 
     // Mahasiswa dashboard.
     Route::get('/mahasiswa/dashboard', function () {

@@ -61,6 +61,7 @@ const navigationItems: NavigationItem[] = [
     {
         label: 'Data Master',
         icon: Database,
+        href: '/admin/data-master',
     },
 ];
 
