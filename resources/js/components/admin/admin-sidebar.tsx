@@ -57,6 +57,7 @@ const navigationItems: NavigationItem[] = [
     {
         label: 'Pengguna',
         icon: Users,
+        href: '/admin/pengguna',
     },
     {
         label: 'Data Master',

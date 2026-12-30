@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AccountStatus;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -51,6 +52,10 @@ class AdminSeeder extends Seeder
             return;
         }
 
+        if (User::query()->where('role', UserRole::Admin->value)->exists()) {
+            throw new RuntimeException('Akun administrator sudah ada. Seeder tidak dapat membuat admin kedua.');
+        }
+
         $admin = new User;
 
         $admin->forceFill([
@@ -58,6 +63,7 @@ class AdminSeeder extends Seeder
             'email' => $email,
             'password' => $password,
             'role' => UserRole::Admin,
+            'account_status' => AccountStatus::Active,
             'email_verified_at' => now(),
         ])->save();
     }

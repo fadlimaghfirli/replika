@@ -7,6 +7,20 @@ use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
 
+function replikaLoginIdentity(User $user): string
+{
+    return match ($user->role) {
+        UserRole::Admin => $user->email,
+        UserRole::Mahasiswa => $user->studentProfile()->create([
+            'nim' => '230631100001',
+            'cohort_year' => 2023,
+        ])->nim,
+        UserRole::Dosen => $user->lecturerProfile()->create([
+            'nidn' => '0012345678',
+        ])->nidn,
+    };
+}
+
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
 
@@ -20,7 +34,7 @@ test('users are redirected to their role dashboard after login', function (
     $user = User::factory()->withRole($role)->create();
 
     $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => replikaLoginIdentity($user),
         'password' => 'password',
     ]);
 
@@ -44,7 +58,7 @@ test('users with two factor enabled are redirected to two factor challenge', fun
     $user = User::factory()->withTwoFactor()->create();
 
     $response = $this->post(route('login'), [
-        'email' => $user->email,
+        'login' => replikaLoginIdentity($user),
         'password' => 'password',
     ]);
 
@@ -66,7 +80,7 @@ test('users completing two factor authentication are redirected to their role da
         ->create();
 
     $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => replikaLoginIdentity($user),
         'password' => 'password',
     ])->assertRedirect(route('two-factor.login'));
 
@@ -93,7 +107,7 @@ test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 
     $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => replikaLoginIdentity($user),
         'password' => 'wrong-password',
     ]);
 
@@ -113,13 +127,15 @@ test('users can logout', function () {
 test('users are rate limited', function () {
     $user = User::factory()->create();
 
+    $identity = replikaLoginIdentity($user);
+
     RateLimiter::increment(
-        md5('login'.implode('|', [$user->email, '127.0.0.1'])),
+        md5('login'.implode('|', [$identity, '127.0.0.1'])),
         amount: 5,
     );
 
     $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+        'login' => $identity,
         'password' => 'wrong-password',
     ]);
 

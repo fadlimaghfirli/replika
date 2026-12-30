@@ -45,7 +45,7 @@ return [
     |
     */
 
-    'username' => 'email',
+    'username' => 'login',
 
     'email' => 'email',
 
@@ -144,7 +144,7 @@ return [
     */
 
     'features' => [
-        Features::resetPasswords(),
+        // Rute pemulihan berdasarkan NIM/NIDN didaftarkan di routes/account.php.
         Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,

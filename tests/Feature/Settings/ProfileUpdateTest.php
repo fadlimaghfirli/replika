@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Models\User;
 
 test('profile page is displayed', function () {
@@ -12,8 +13,8 @@ test('profile page is displayed', function () {
     $response->assertOk();
 });
 
-test('profile information can be updated', function () {
-    $user = User::factory()->create();
+test('administrator dapat memperbarui nama dan alamat email', function () {
+    $user = User::factory()->withRole(UserRole::Admin)->create();
 
     $response = $this
         ->actingAs($user)
@@ -34,7 +35,7 @@ test('profile information can be updated', function () {
 });
 
 test('email is stored in lowercase so the user can still log in', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withRole(UserRole::Admin)->create();
 
     $this
         ->actingAs($user)
@@ -47,11 +48,12 @@ test('email is stored in lowercase so the user can still log in', function () {
     expect($user->refresh()->email)->toBe('test@example.com');
 
     $this->post(route('logout'));
+    $this->assertGuest();
 
     $this->post(route('login.store'), [
-        'email' => 'Test@Example.com',
+        'login' => 'Test@Example.com',
         'password' => 'password',
-    ]);
+    ])->assertSessionHasNoErrors();
 
     $this->assertAuthenticatedAs($user);
 });
@@ -59,7 +61,7 @@ test('email is stored in lowercase so the user can still log in', function () {
 test('email must be unique regardless of case', function () {
     User::factory()->create(['email' => 'taken@example.com']);
 
-    $user = User::factory()->create();
+    $user = User::factory()->withRole(UserRole::Admin)->create();
 
     $response = $this
         ->actingAs($user)
@@ -91,36 +93,32 @@ test('email verification status is unchanged when the email address is unchanged
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
 
-test('user can delete their account', function () {
-    $user = User::factory()->create();
+test('pemilik akun tidak dapat menghapus akun melalui profil', function (UserRole $role) {
+    $user = User::factory()->withRole($role)->create();
 
-    $response = $this
-        ->actingAs($user)
-        ->delete(route('profile.destroy'), [
-            'password' => 'password',
-        ]);
+    $this->actingAs($user)->delete(route('profile.destroy'), [
+        'password' => 'password',
+    ])->assertForbidden();
 
-    $response
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('home'));
+    $this->assertAuthenticatedAs($user);
+    $this->assertDatabaseHas('users', ['id' => $user->id]);
+})->with(['admin' => [UserRole::Admin], 'mahasiswa' => [UserRole::Mahasiswa], 'dosen' => [UserRole::Dosen]]);
 
-    $this->assertGuest();
-    expect($user->fresh())->toBeNull();
-});
+test('email kampus tetap dikelola admin dan nama dapat diperbarui', function (UserRole $role) {
+    $user = User::factory()->withRole($role)->create();
+    $original = $user->email;
+    $this->actingAs($user)->patch(route('profile.update'), [
+        'name' => 'Nama Pengguna',
+        'email' => 'berubah@example.test',
+    ])->assertSessionHasErrors('email');
 
-test('correct password must be provided to delete account', function () {
-    $user = User::factory()->create();
+    expect($user->refresh()->email)->toBe($original);
 
-    $response = $this
-        ->actingAs($user)
-        ->from(route('profile.edit'))
-        ->delete(route('profile.destroy'), [
-            'password' => 'wrong-password',
-        ]);
+    $this->patch(route('profile.update'), [
+        'name' => 'Nama Baru',
+        'email' => $original,
+    ])->assertSessionHasNoErrors();
 
-    $response
-        ->assertSessionHasErrors('password')
-        ->assertRedirect(route('profile.edit'));
-
-    expect($user->fresh())->not->toBeNull();
-});
+    expect($user->refresh()->name)->toBe('Nama Baru')
+        ->and($user->email_verified_at)->not->toBeNull();
+})->with(['mahasiswa' => [UserRole::Mahasiswa], 'dosen' => [UserRole::Dosen]]);
