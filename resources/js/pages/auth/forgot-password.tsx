@@ -1,69 +1,99 @@
-// Components
 import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
 
 export default function ForgotPassword({ status }: { status?: string }) {
     return (
         <>
-            <Head title="Forgot password" />
-
+            <Head title="Lupa kata sandi" />
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <p role="status" className="rounded-xl bg-muted p-4 text-sm">
                     {status}
-                </div>
+                </p>
             )}
-
-            <div className="space-y-6">
-                <Form {...email.form()}>
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    autoComplete="off"
-                                    autoFocus
-                                    placeholder="email@example.com"
+            <Form {...email.form()} className="grid gap-5">
+                {({ processing, errors }) => (
+                    <>
+                        <div className="grid gap-2">
+                            <Label htmlFor="login">
+                                NIM, NIDN, atau email admin
+                            </Label>
+                            <Input
+                                id="login"
+                                name="login"
+                                autoComplete="username"
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                required
+                                maxLength={255}
+                                placeholder="Masukkan identitas Anda"
+                            />
+                            <InputError message={errors.login} />
+                        </div>
+                        <fieldset className="grid gap-3 text-sm">
+                            <legend className="mb-3 font-bold">
+                                Kirim tautan ke
+                            </legend>
+                            <label className="flex items-start gap-3 rounded-xl border p-3">
+                                <input
+                                    type="radio"
+                                    className="mt-1 accent-replika-accent-5"
+                                    name="channel"
+                                    value="primary"
+                                    defaultChecked
                                 />
-
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="my-6 flex items-center justify-start">
-                                <Button
-                                    className="w-full"
-                                    disabled={processing}
-                                    data-test="email-password-reset-link-button"
-                                >
-                                    {processing && (
-                                        <LoaderCircle className="h-4 w-4 animate-spin" />
-                                    )}
-                                    Email password reset link
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-
-                <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>Or, return to</span>
-                    <TextLink href={login()}>log in</TextLink>
-                </div>
-            </div>
+                                <span>
+                                    <strong>Email utama</strong>
+                                    <span className="mt-1 block text-muted-foreground">
+                                        Email kampus atau email administrator.
+                                    </span>
+                                </span>
+                            </label>
+                            <label className="flex items-start gap-3 rounded-xl border p-3">
+                                <input
+                                    type="radio"
+                                    className="mt-1 accent-replika-accent-5"
+                                    name="channel"
+                                    value="recovery"
+                                />
+                                <span>
+                                    <strong>Email pemulihan</strong>
+                                    <span className="mt-1 block text-muted-foreground">
+                                        Email pribadi yang sudah diverifikasi di
+                                        profil.
+                                    </span>
+                                </span>
+                            </label>
+                            <InputError message={errors.channel} />
+                        </fieldset>
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            data-test="email-password-reset-link-button"
+                        >
+                            {processing && <Spinner />} Kirim tautan pemulihan
+                        </Button>
+                    </>
+                )}
+            </Form>
+            <p className="text-center text-sm text-muted-foreground">
+                Belum mengaktifkan akun? Hubungi administrator untuk mendapatkan
+                undangan.
+            </p>
+            <TextLink className="text-center text-sm" href={login()}>
+                Kembali ke halaman masuk
+            </TextLink>
         </>
     );
 }
-
 ForgotPassword.layout = {
-    title: 'Forgot password',
-    description: 'Enter your email to receive a password reset link',
+    title: 'Lupa kata sandi?',
+    description:
+        'Gunakan identitas yang biasa Anda pakai untuk masuk ke REPLIKA.',
 };

@@ -22,8 +22,13 @@ test('two factor challenge can be rendered', function () {
 
     $user = User::factory()->withTwoFactor()->create();
 
+    $profile = $user->studentProfile()->create([
+        'nim' => '230631100002',
+        'cohort_year' => 2023,
+    ]);
+
     $this->post(route('login'), [
-        'email' => $user->email,
+        'login' => $profile->nim,
         'password' => 'password',
     ]);
 
