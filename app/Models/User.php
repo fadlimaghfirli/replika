@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -100,6 +101,42 @@ class User extends Authenticatable implements MustVerifyEmail
     public function lecturerProfile(): HasOne
     {
         return $this->hasOne(LecturerProfile::class);
+    }
+
+    /** @return HasMany<Publication, $this> */
+    public function createdPublications(): HasMany
+    {
+        return $this->hasMany(Publication::class, 'created_by');
+    }
+
+    /** @return HasMany<Publication, $this> */
+    public function ownedPublications(): HasMany
+    {
+        return $this->hasMany(Publication::class, 'submitted_for');
+    }
+
+    /** @return HasMany<PublicationAuthor, $this> */
+    public function publicationAuthorships(): HasMany
+    {
+        return $this->hasMany(PublicationAuthor::class);
+    }
+
+    /** @return HasMany<PublicationFile, $this> */
+    public function uploadedPublicationFiles(): HasMany
+    {
+        return $this->hasMany(PublicationFile::class, 'uploaded_by');
+    }
+
+    /** @return HasMany<PublicationStatusLog, $this> */
+    public function publicationStatusLogs(): HasMany
+    {
+        return $this->hasMany(PublicationStatusLog::class, 'actor_id');
+    }
+
+    /** @return HasMany<PublicationActivityLog, $this> */
+    public function publicationActivityLogs(): HasMany
+    {
+        return $this->hasMany(PublicationActivityLog::class, 'actor_id');
     }
 
     /**

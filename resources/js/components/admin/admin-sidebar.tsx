@@ -45,14 +45,17 @@ const navigationItems: NavigationItem[] = [
     {
         label: 'Artikel',
         icon: FileText,
+        href: '/admin/artikel',
     },
     {
         label: 'Buku',
         icon: BookOpen,
+        href: '/admin/buku',
     },
     {
         label: 'HKI',
         icon: Lightbulb,
+        href: '/admin/hki',
     },
     {
         label: 'Pengguna',

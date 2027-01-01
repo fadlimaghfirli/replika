@@ -3,6 +3,7 @@
 use App\Models\ArticleType;
 use App\Models\BookType;
 use App\Models\FieldOfStudy;
+use App\Models\Indexing;
 use App\Models\IntellectualPropertyType;
 use Database\Seeders\MasterDataSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -24,9 +25,10 @@ it('menyimpan data master dengan nilai bawaan dan slug otomatis', function (stri
     'jenis artikel' => [ArticleType::class, 'article_types'],
     'jenis buku' => [BookType::class, 'book_types'],
     'jenis HKI' => [IntellectualPropertyType::class, 'intellectual_property_types'],
+    'indeksasi' => [Indexing::class, 'indexings'],
 ]);
 
-it('mengisi 26 kategori awal tanpa duplikasi saat seeder dijalankan ulang', function () {
+it('mengisi 31 kategori awal tanpa duplikasi saat seeder dijalankan ulang', function () {
     $this->seed(MasterDataSeeder::class);
     $this->seed(MasterDataSeeder::class);
 
@@ -34,6 +36,7 @@ it('mengisi 26 kategori awal tanpa duplikasi saat seeder dijalankan ulang', func
     $this->assertDatabaseCount('article_types', 2);
     $this->assertDatabaseCount('book_types', 4);
     $this->assertDatabaseCount('intellectual_property_types', 8);
+    $this->assertDatabaseCount('indexings', 5);
 
     expect(FieldOfStudy::query()->active()->ordered()->value('name'))->toBe('Rekayasa Perangkat Lunak')
         ->and(ArticleType::query()->ordered()->pluck('name')->all())->toBe(['Jurnal', 'Prosiding'])
