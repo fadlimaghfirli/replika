@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\ArticleType;
 use App\Models\BookType;
 use App\Models\FieldOfStudy;
+use App\Models\Indexing;
 use App\Models\IntellectualPropertyType;
 use App\Models\MasterData;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -44,6 +45,10 @@ class MasterDataSeeder extends Seeder
                 'Buku Referensi',
                 'Monograf',
                 'Book Chapter',
+            ]);
+
+            $this->seedGroup(Indexing::class, [
+                'Scopus', 'Web of Science', 'DOAJ', 'GARUDA', 'EBSCO',
             ]);
 
             $this->seedGroup(IntellectualPropertyType::class, [

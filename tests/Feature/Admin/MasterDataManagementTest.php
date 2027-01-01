@@ -39,17 +39,18 @@ it('menolak akses baca dan tulis selain admin', function (UserRole $role) {
     'dosen' => [UserRole::from('dosen')],
 ]);
 
-it('menampilkan empat kartu dan sepuluh baris per halaman', function () {
+it('menampilkan lima kartu dan sepuluh baris per halaman', function () {
     $this->actingAs(User::factory()->withRole(UserRole::Admin)->create());
     $this->seed(MasterDataSeeder::class);
 
     $this->get('/admin/data-master')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/master-data/index')
-        ->has('groups', 4)
+        ->has('groups', 5)
         ->where('groups.0.count', 12)
         ->where('groups.1.count', 2)
         ->where('groups.2.count', 4)
         ->where('groups.3.count', 8)
+        ->where('groups.4.count', 5)
         ->where('filters.group', 'bidang-keilmuan')
         ->where('entries.total', 12)
         ->where('entries.last_page', 2)
@@ -96,6 +97,7 @@ it('mengelola tiap kelompok dan tetap mempertahankan slug saat nama berubah', fu
     ['jenis-artikel', 'article_types'],
     ['jenis-buku', 'book_types'],
     ['jenis-hki', 'intellectual_property_types'],
+    ['indeksasi-publikasi', 'indexings'],
 ]);
 
 it('memvalidasi masukan dan membatasi keunikan nama per kelompok', function () {

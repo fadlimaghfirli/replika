@@ -6,6 +6,7 @@ import {
     FileText,
     GraduationCap,
     Lightbulb,
+    ListChecks,
     Pencil,
     Plus,
     Search,
@@ -33,6 +34,10 @@ const cards = {
         tone: 'bg-replika-surface-3 text-replika-accent-8',
     },
     'jenis-hki': { icon: Lightbulb, tone: 'bg-violet-100 text-violet-600' },
+    'indeksasi-publikasi': {
+        icon: ListChecks,
+        tone: 'bg-teal-100 text-teal-700',
+    },
 };
 type GroupKey = keyof typeof cards;
 type Filters = {
@@ -193,7 +198,7 @@ export default function MasterDataIndex({ groups, filters, entries }: Props) {
                 </header>
                 <nav
                     aria-label="Kelompok data master"
-                    className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4"
+                    className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-5"
                 >
                     {groups.map((group) => {
                         const { icon: Icon, tone } = cards[group.key];
