@@ -29,6 +29,7 @@ type Props = {
     currentYear: number;
     saveUrl: string;
     notice: string | null;
+    canChooseOwner?: boolean;
 };
 
 const control =
@@ -42,6 +43,7 @@ function InformationForm({
     currentYear,
     saveUrl,
     notice,
+    canChooseOwner = true,
 }: Props) {
     const form = useForm({
         title: information.title ?? '',
@@ -252,16 +254,28 @@ function InformationForm({
                         <label htmlFor="publication-owner" className={label}>
                             Pemilik pengajuan
                         </label>
-                        <PublicationOwnerSelect
-                            id="publication-owner"
-                            options={ownerOptions}
-                            value={data.submitted_for}
-                            onChange={(value) =>
-                                form.setData('submitted_for', value)
-                            }
-                            disabled={form.processing}
-                            invalid={Boolean(errors.submitted_for)}
-                        />
+                        {canChooseOwner ? (
+                            <PublicationOwnerSelect
+                                id="publication-owner"
+                                options={ownerOptions}
+                                value={data.submitted_for}
+                                onChange={(value) =>
+                                    form.setData('submitted_for', value)
+                                }
+                                disabled={form.processing}
+                                invalid={Boolean(errors.submitted_for)}
+                            />
+                        ) : (
+                            <div
+                                className={`${control} flex min-h-11 items-center font-semibold text-replika-accent-4`}
+                            >
+                                {ownerOptions.find(
+                                    (option) =>
+                                        String(option.id) ===
+                                        data.submitted_for,
+                                )?.name ?? 'Akun Anda'}
+                            </div>
+                        )}
                         <p className="text-xs text-slate-500">
                             Pemilik harus dicantumkan sebagai salah satu penulis
                             pada langkah Kepenulisan.

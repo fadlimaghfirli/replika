@@ -14,10 +14,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\ValidationException;
 
 /**
  * @property int $id
+ * @property string $reference_number
  * @property PublicationType $type
  * @property string|null $title
  * @property string|null $abstract
@@ -33,6 +35,9 @@ use Illuminate\Validation\ValidationException;
  * @property CarbonInterface|null $approved_at
  * @property CarbonInterface|null $published_at
  * @property int|null $published_by
+ * @property int|null $deleted_by
+ * @property CarbonInterface|null $deleted_at
+ * @property-read User|null $deletedBy
  * @property CarbonInterface|null $created_at
  * @property CarbonInterface|null $updated_at
  * @property-read User $creator
@@ -48,7 +53,7 @@ use Illuminate\Validation\ValidationException;
 class Publication extends Model
 {
     /** @use HasFactory<PublicationFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     /** @var array<string, mixed> */
     protected $attributes = [
@@ -58,6 +63,20 @@ class Publication extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Publication $publication): void {
+            $prefix = match ($publication->type) {
+                PublicationType::Article => 'art',
+                PublicationType::Book => 'buk',
+                PublicationType::Hki => 'hki',
+            };
+
+            do {
+                $referenceNumber = $prefix.random_int(10000000, 99999999);
+            } while (static::withTrashed()->where('reference_number', $referenceNumber)->exists());
+
+            $publication->reference_number = $referenceNumber;
+        });
+
         static::saving(function (Publication $publication): void {
             if ($publication->current_step < 1 || $publication->current_step > 5) {
                 throw ValidationException::withMessages([
@@ -74,6 +93,12 @@ class Publication extends Model
             if ($publication->exists && $publication->isDirty('created_by')) {
                 throw ValidationException::withMessages([
                     'created_by' => 'Pembuat publikasi tidak dapat diubah.',
+                ]);
+            }
+
+            if ($publication->exists && $publication->isDirty('reference_number')) {
+                throw ValidationException::withMessages([
+                    'reference_number' => 'Nomor permohonan tidak dapat diubah.',
                 ]);
             }
 
@@ -113,6 +138,12 @@ class Publication extends Model
     public function publisher(): BelongsTo
     {
         return $this->belongsTo(User::class, 'published_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
     }
 
     /** @return BelongsToMany<FieldOfStudy, $this> */

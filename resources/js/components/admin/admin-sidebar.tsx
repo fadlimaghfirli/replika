@@ -34,6 +34,7 @@ type NavigationItem = {
     label: string;
     icon: LucideIcon;
     href?: string;
+    activePrefix?: string;
 };
 
 const navigationItems: NavigationItem[] = [
@@ -45,17 +46,20 @@ const navigationItems: NavigationItem[] = [
     {
         label: 'Artikel',
         icon: FileText,
-        href: '/admin/artikel',
+        href: '/admin/artikel/daftar',
+        activePrefix: '/admin/artikel',
     },
     {
         label: 'Buku',
         icon: BookOpen,
-        href: '/admin/buku',
+        href: '/admin/buku/daftar',
+        activePrefix: '/admin/buku',
     },
     {
         label: 'HKI',
         icon: Lightbulb,
-        href: '/admin/hki',
+        href: '/admin/hki/daftar',
+        activePrefix: '/admin/hki',
     },
     {
         label: 'Pengguna',
@@ -74,6 +78,28 @@ const publicNavigation = [
     { label: 'Tentang', href: '/#tentang' },
     { label: 'Panduan', href: '/#panduan' },
 ];
+
+function getTileCornerClasses(
+    index: number,
+    total: number,
+    collapsed: boolean,
+): string {
+    const classes: string[] = [];
+
+    if (index === 0) classes.push('rounded-tl-replika-20');
+    if (index === 1) classes.push('rounded-tr-replika-20');
+    if (index === total - 2) classes.push('rounded-bl-replika-20');
+    if (index === total - 1) classes.push('rounded-br-replika-20');
+
+    if (collapsed) {
+        if (index === 0) classes.push('lg:rounded-tr-replika-20');
+        if (index === 1) classes.push('lg:rounded-tr-none');
+        if (index === total - 2) classes.push('lg:rounded-bl-none');
+        if (index === total - 1) classes.push('lg:rounded-bl-replika-20');
+    }
+
+    return classes.join(' ');
+}
 
 export default function AdminSidebar({
     collapsed,
@@ -161,16 +187,25 @@ export default function AdminSidebar({
                             collapsed ? 'lg:max-w-[64px] lg:grid-cols-1' : ''
                         }`}
                     >
-                        {navigationItems.map((item) => {
+                        {navigationItems.map((item, index) => {
                             const Icon = item.icon;
-                            const isActive = item.href
-                                ? currentPath === item.href ||
-                                  currentPath.startsWith(`${item.href}/`)
+                            const activePath = item.activePrefix ?? item.href;
+                            const isActive = activePath
+                                ? currentPath === activePath ||
+                                  currentPath.startsWith(`${activePath}/`)
                                 : false;
 
-                            const tileClassName = `group relative flex aspect-square min-h-0 min-w-0 flex-col items-center justify-center gap-2 border-b border-r border-replika-surface-alt bg-[#F7F8FA] p-2 text-replika-accent transition-all duration-200 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-replika-accent-5 ${
+                            const cornerClasses = isActive
+                                ? 'rounded-replika-14'
+                                : getTileCornerClasses(
+                                      index,
+                                      navigationItems.length,
+                                      collapsed,
+                                  );
+
+                            const tileClassName = `group relative flex aspect-square min-h-0 min-w-0 flex-col items-center justify-center gap-2 border-b border-r border-replika-surface-alt bg-[#F7F8FA] p-2 text-replika-accent transition-all duration-200 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-replika-accent-5 ${cornerClasses} ${
                                 isActive
-                                    ? 'z-10 scale-[1.035] rounded-replika-14 bg-white text-replika-accent-5 shadow-replika-2'
+                                    ? 'z-10 scale-[1.035] bg-white text-replika-accent-5 shadow-replika-2'
                                     : 'hover:bg-white/80 hover:text-replika-accent-4'
                             } ${
                                 collapsed ? 'lg:gap-0 lg:border-r-0 lg:p-1' : ''

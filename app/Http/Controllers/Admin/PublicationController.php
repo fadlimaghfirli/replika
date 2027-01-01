@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Publications\CorrectApprovedPublication;
 use App\Actions\Publications\CorrectApprovedPublicationFile;
+use App\Actions\Publications\DeletePublicationDraft;
 use App\Actions\Publications\DeletePublicationFile;
 use App\Actions\Publications\ManagePublicationCatalog;
 use App\Actions\Publications\ManagePublicationDraft;
@@ -72,6 +73,21 @@ class PublicationController extends Controller
         $publication = $drafts->create($actor, $this->type($kind));
 
         return redirect()->route('admin.publications.show', ['kind' => $kind, 'publication' => $publication->id]);
+    }
+
+    public function destroy(
+        Request $request,
+        string $kind,
+        Publication $publication,
+        DeletePublicationDraft $deletes
+    ): RedirectResponse {
+        abort_unless($publication->type === $this->type($kind), 404);
+        $actor = $request->user();
+        abort_unless($actor instanceof User, 403);
+        $deletes->handle($actor, $publication->id);
+
+        return redirect()->route('admin.publications.index', ['kind' => $kind])
+            ->with('success', 'Draft berhasil dihapus. Riwayat pengajuan tetap tersimpan.');
     }
 
     public function show(string $kind, Publication $publication): Response
@@ -148,6 +164,8 @@ class PublicationController extends Controller
                 'id' => $file->id,
                 'category' => $file->category->label(),
                 'original_name' => $file->original_name,
+                'mime_type' => $file->mime_type,
+                'preview_url' => route('publications.files.preview', ['publication' => $publication->id, 'file' => $file->id]),
                 'size' => $file->size,
                 'current_version' => $file->current_version,
                 'download_url' => route('publications.files.download', ['publication' => $publication->id, 'file' => $file->id]),
@@ -284,6 +302,8 @@ class PublicationController extends Controller
             'id' => $file->id,
             'category' => $file->category->label(),
             'original_name' => $file->original_name,
+            'mime_type' => $file->mime_type,
+            'preview_url' => route('publications.files.preview', ['publication' => $publication->id, 'file' => $file->id]),
             'size' => $file->size,
             'current_version' => $file->current_version,
             'mime_types' => $file->category->allowedMimeTypes(),
@@ -649,6 +669,7 @@ class PublicationController extends Controller
             'category' => $file->category->value,
             'original_name' => $file->original_name,
             'mime_type' => $file->mime_type,
+            'preview_url' => route('publications.files.preview', ['publication' => $publication->id, 'file' => $file->id]),
             'size' => $file->size,
             'created_at' => $file->created_at?->format('d/m/Y H:i'),
             'download_url' => route('publications.files.download', ['publication' => $publication->id, 'file' => $file->id]),
@@ -776,6 +797,8 @@ class PublicationController extends Controller
                     'id' => $file->id,
                     'category' => $file->category->label(),
                     'original_name' => $file->original_name,
+                    'mime_type' => $file->mime_type,
+                    'preview_url' => route('publications.files.preview', ['publication' => $publication->id, 'file' => $file->id]),
                     'size' => $file->size,
                     'download_url' => route('publications.files.download', ['publication' => $publication->id, 'file' => $file->id]),
                 ])->all(),
@@ -1009,6 +1032,7 @@ class PublicationController extends Controller
             'publicationType' => $this->typeProps($type, $kind),
             'tab' => $drafts ? 'draft' : 'list',
             'filters' => ['q' => $search],
+            'queueSummary' => $drafts ? null : $this->queueSummary($type),
             'publications' => [
                 'data' => $page->getCollection()->map(fn (Publication $publication): array => $this->row($publication, $kind))->all(),
                 'current_page' => $page->currentPage(),
@@ -1018,6 +1042,34 @@ class PublicationController extends Controller
                 'next_page_url' => $page->nextPageUrl(),
             ],
         ]);
+    }
+
+    /**
+     * @return array{total: int, pending_review: int, revision_required: int, approved: int, rejected: int}
+     */
+    private function queueSummary(PublicationType $type): array
+    {
+        $counts = Publication::query()
+            ->where('type', $type->value)
+            ->where('status', '!=', PublicationStatus::Draft->value)
+            ->select('status')
+            ->selectRaw('COUNT(*) AS aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $pendingReview = (int) $counts->get(PublicationStatus::Submitted->value, 0)
+            + (int) $counts->get(PublicationStatus::UnderReview->value, 0);
+        $revisionRequired = (int) $counts->get(PublicationStatus::RevisionRequired->value, 0);
+        $approved = (int) $counts->get(PublicationStatus::Approved->value, 0);
+        $rejected = (int) $counts->get(PublicationStatus::Rejected->value, 0);
+
+        return [
+            'total' => $pendingReview + $revisionRequired + $approved + $rejected,
+            'pending_review' => $pendingReview,
+            'revision_required' => $revisionRequired,
+            'approved' => $approved,
+            'rejected' => $rejected,
+        ];
     }
 
     private function type(string $kind): PublicationType
@@ -1042,11 +1094,47 @@ class PublicationController extends Controller
         ];
     }
 
-    /** @return array{id: int, title: string|null, owner: string|null, creator: string, status: string, status_label: string, current_step: int, updated_at: string|null, show_url: string} */
+    /**
+     * @return array{
+     *     id: int,
+     *     reference_number: string,
+     *     title: string|null,
+     *     owner: string|null,
+     *     creator: string,
+     *     status: string,
+     *     status_label: string,
+     *     current_step: int,
+     *     updated_at: string|null,
+     *     show_url: string,
+     *     continue_url: string|null,
+     *     delete_url: string|null,
+     *     review_url: string|null,
+     *     history_url: string,
+     *     correction_url: string|null,
+     *     can_validate: bool,
+     *     can_correct: bool
+     * }
+     */
     private function row(Publication $publication, string $kind): array
     {
+        $canContinue = Gate::allows('update', $publication);
+        $canDelete = Gate::allows('deleteDraft', $publication);
+        $validationTargets = array_filter(
+            $publication->status->allowedTransitions(),
+            static fn (PublicationStatus $target): bool => in_array($target, [
+                PublicationStatus::UnderReview,
+                PublicationStatus::RevisionRequired,
+                PublicationStatus::Approved,
+                PublicationStatus::Rejected,
+            ], true),
+        );
+        $canValidate = Gate::allows('validateSubmission', $publication) && $validationTargets !== [];
+        $canCorrect = Gate::allows('correctApproved', $publication);
+        $showUrl = route('admin.publications.show', ['kind' => $kind, 'publication' => $publication->id]);
+
         return [
             'id' => $publication->id,
+            'reference_number' => $publication->reference_number,
             'title' => $publication->title,
             'owner' => $publication->owner?->name,
             'creator' => $publication->creator->name,
@@ -1054,7 +1142,31 @@ class PublicationController extends Controller
             'status_label' => $publication->status->label(),
             'current_step' => $publication->current_step,
             'updated_at' => $publication->updated_at?->format('d/m/Y H:i'),
-            'show_url' => route('admin.publications.show', ['kind' => $kind, 'publication' => $publication->id]),
+            'show_url' => $showUrl,
+            'continue_url' => $canContinue
+                ? route($this->wizardRoute($publication), ['kind' => $kind, 'publication' => $publication->id])
+                : null,
+            'delete_url' => $canDelete
+                ? route('admin.publications.destroy', ['kind' => $kind, 'publication' => $publication->id])
+                : null,
+            'review_url' => $canValidate ? $showUrl.'#validasi-admin' : null,
+            'history_url' => $showUrl.'#riwayat-status',
+            'correction_url' => $canCorrect
+                ? route('admin.publications.correction', ['kind' => $kind, 'publication' => $publication->id])
+                : null,
+            'can_validate' => $canValidate,
+            'can_correct' => $canCorrect,
         ];
+    }
+
+    private function wizardRoute(Publication $publication): string
+    {
+        return match (true) {
+            $publication->current_step >= 5 => 'admin.publications.wizard.review',
+            $publication->current_step >= 4 => 'admin.publications.wizard.files',
+            $publication->current_step >= 3 => 'admin.publications.wizard.authors',
+            $publication->current_step >= 2 => 'admin.publications.wizard.metadata',
+            default => 'admin.publications.wizard',
+        };
     }
 }

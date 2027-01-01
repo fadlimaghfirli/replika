@@ -17,6 +17,7 @@ import {
     type PublicationType,
 } from '@/components/admin/publications/publication-navigation';
 import PublicationWizardShell from '@/components/admin/publications/publication-wizard-shell';
+import PublicationDocumentPreview from '@/components/publications/publication-document-preview';
 
 type Category = {
     value: string;
@@ -34,6 +35,7 @@ type DocumentRow = {
     size: number;
     created_at: string | null;
     download_url: string;
+    preview_url: string;
     replace_url: string;
     delete_url: string;
 };
@@ -439,58 +441,66 @@ function FilesForm({
                 {documents.map((document) => (
                     <article
                         key={document.id}
-                        className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-replika-surface-alt p-3 sm:p-4"
+                        className="rounded-xl border border-replika-surface-alt p-3 sm:p-4"
                     >
-                        <div className="flex min-w-0 flex-1 items-start gap-3">
-                            <FileText
-                                size={24}
-                                className="shrink-0 text-replika-accent-5"
-                            />
-                            <div className="min-w-0 space-y-1">
-                                <p className="text-sm font-bold wrap-anywhere">
-                                    {document.original_name}
-                                </p>
-                                <p className="text-xs text-slate-500">
-                                    {categories.find(
-                                        (item) =>
-                                            item.value === document.category,
-                                    )?.label ?? document.category}{' '}
-                                    · {formatSize(document.size)}
-                                </p>
-                                {document.created_at && (
-                                    <p className="text-xs text-slate-500">
-                                        Diunggah {document.created_at}
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex min-w-0 flex-1 items-start gap-3">
+                                <FileText
+                                    size={24}
+                                    className="shrink-0 text-replika-accent-5"
+                                />
+                                <div className="min-w-0 space-y-1">
+                                    <p className="text-sm font-bold wrap-anywhere">
+                                        {document.original_name}
                                     </p>
-                                )}
+                                    <p className="text-xs text-slate-500">
+                                        {categories.find(
+                                            (item) =>
+                                                item.value ===
+                                                document.category,
+                                        )?.label ?? document.category}{' '}
+                                        · {formatSize(document.size)}
+                                    </p>
+                                    {document.created_at && (
+                                        <p className="text-xs text-slate-500">
+                                            Diunggah {document.created_at}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                <a
+                                    href={document.download_url}
+                                    className={secondary}
+                                    aria-label={`Unduh ${document.original_name}`}
+                                >
+                                    <Download size={16} /> Unduh
+                                </a>
+                                <button
+                                    type="button"
+                                    className={secondary + disabledStyle}
+                                    disabled={busy}
+                                    onClick={() => selectReplacement(document)}
+                                    aria-label={`Ganti ${document.original_name}`}
+                                >
+                                    <RefreshCw size={16} /> Ganti
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`${secondary} text-rose-700${disabledStyle}`}
+                                    disabled={busy || Boolean(upload.data.file)}
+                                    onClick={() => deleteDocument(document)}
+                                    aria-label={`Hapus ${document.original_name}`}
+                                >
+                                    <Trash2 size={16} /> Hapus
+                                </button>
                             </div>
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                            <a
-                                href={document.download_url}
-                                className={secondary}
-                                aria-label={`Unduh ${document.original_name}`}
-                            >
-                                <Download size={16} /> Unduh
-                            </a>
-                            <button
-                                type="button"
-                                className={secondary + disabledStyle}
-                                disabled={busy}
-                                onClick={() => selectReplacement(document)}
-                                aria-label={`Ganti ${document.original_name}`}
-                            >
-                                <RefreshCw size={16} /> Ganti
-                            </button>
-                            <button
-                                type="button"
-                                className={`${secondary} text-rose-700${disabledStyle}`}
-                                disabled={busy || Boolean(upload.data.file)}
-                                onClick={() => deleteDocument(document)}
-                                aria-label={`Hapus ${document.original_name}`}
-                            >
-                                <Trash2 size={16} /> Hapus
-                            </button>
-                        </div>
+                        <PublicationDocumentPreview
+                            fileName={document.original_name}
+                            mimeType={document.mime_type}
+                            previewUrl={document.preview_url}
+                        />
                     </article>
                 ))}
             </section>

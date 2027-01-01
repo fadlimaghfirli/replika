@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FileText, Lightbulb } from 'lucide-react';
+import { BookOpen, FileText, Lightbulb, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export type PublicationType = {
@@ -12,6 +12,7 @@ export type PublicationType = {
 
 export type PublicationRow = {
     id: number;
+    reference_number: string;
     title: string | null;
     owner: string | null;
     creator: string;
@@ -20,6 +21,13 @@ export type PublicationRow = {
     current_step: number;
     updated_at: string | null;
     show_url: string;
+    continue_url?: string | null;
+    delete_url?: string | null;
+    review_url?: string | null;
+    history_url?: string;
+    correction_url?: string | null;
+    can_validate?: boolean;
+    can_correct?: boolean;
 };
 
 export const steps = [
@@ -73,13 +81,8 @@ export default function PublicationNavigation({
         publicationType.kind
     ];
     const tabs = [
+        { key: 'list', label: 'Permohonan', href: publicationType.list_url },
         { key: 'draft', label: 'Draft', href: publicationType.draft_url },
-        {
-            key: 'create',
-            label: 'Permohonan Baru',
-            href: publicationType.create_url,
-        },
-        { key: 'list', label: 'Daftar', href: publicationType.list_url },
     ];
 
     return (
@@ -100,18 +103,38 @@ export default function PublicationNavigation({
             <div className="space-y-6 p-4 sm:p-6 xl:p-8">
                 <nav
                     aria-label="Navigasi pengajuan publikasi"
-                    className="flex flex-wrap gap-2 rounded-replika-15 border border-replika-surface-alt bg-slate-50 p-2"
+                    className="flex flex-wrap items-center justify-between gap-4 border-b border-replika-surface-alt"
                 >
-                    {tabs.map((item) => (
-                        <Link
-                            key={item.key}
-                            href={item.href}
-                            aria-current={item.key === tab ? 'page' : undefined}
-                            className={`rounded-xl px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-replika-accent-5 ${item.key === tab ? 'bg-white text-replika-accent-5 shadow-replika-1' : 'text-slate-600 hover:bg-white'}`}
-                        >
-                            {item.label}
-                        </Link>
-                    ))}
+                    <div
+                        role="tablist"
+                        aria-label="Daftar publikasi"
+                        className="flex items-center gap-6"
+                    >
+                        {tabs.map((item) => (
+                            <Link
+                                key={item.key}
+                                href={item.href}
+                                role="tab"
+                                aria-current={
+                                    item.key === tab ? 'page' : undefined
+                                }
+                                aria-selected={item.key === tab}
+                                className={`-mb-px border-b-2 px-1 py-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-replika-accent-5 ${
+                                    item.key === tab
+                                        ? 'border-replika-accent-5 text-replika-accent-5'
+                                        : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-replika-accent-4'
+                                }`}
+                            >
+                                {item.label}
+                            </Link>
+                        ))}
+                    </div>
+                    <Link
+                        href={publicationType.create_url}
+                        className={`${primary} mb-2`}
+                    >
+                        <Plus size={16} /> Permohonan Baru
+                    </Link>
                 </nav>
                 {children}
             </div>

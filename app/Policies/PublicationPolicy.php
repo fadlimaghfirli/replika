@@ -65,6 +65,14 @@ class PublicationPolicy
             && in_array($publication->status, [PublicationStatus::Draft, PublicationStatus::RevisionRequired], true);
     }
 
+    /** Only an actor allowed to manage an unsubmitted draft may archive it. */
+    public function deleteDraft(User $user, Publication $publication): bool
+    {
+        return $publication->status === PublicationStatus::Draft
+            && $publication->submitted_at === null
+            && $this->manageSubmission($user, $publication);
+    }
+
     /** Actor permission only; the workflow checks status and completeness separately. */
     public function submit(User $user, Publication $publication): bool
     {
