@@ -15,6 +15,7 @@ import PublicationIndexingSelect, {
 import PublicationOwnerSelect, {
     type OwnerOption,
 } from '@/components/admin/publications/publication-owner-select';
+import PublicationDocumentPreview from '@/components/publications/publication-document-preview';
 import PublicationNavigation, {
     primary,
     secondary,
@@ -55,6 +56,8 @@ type PublicationDocument = {
     size: number;
     current_version: number;
     mime_types: string[];
+    mime_type: string;
+    preview_url: string;
     download_url: string;
     correct_url: string;
     versions: DocumentVersion[];
@@ -591,7 +594,8 @@ export default function PublicationCorrection(props: Props) {
                                 Koreksi Publikasi Approved
                             </h2>
                             <p className="mt-1 text-sm text-slate-500">
-                                #{props.publication.id} ·{' '}
+                                Nomor permohonan:{' '}
+                                {props.publication.reference_number} ·{' '}
                                 {props.publication.title}
                             </p>
                         </div>
@@ -1212,6 +1216,11 @@ export default function PublicationCorrection(props: Props) {
                                             <Download size={15} /> Unduh aktif
                                         </a>
                                     </div>
+                                    <PublicationDocumentPreview
+                                        fileName={document.original_name}
+                                        mimeType={document.mime_type}
+                                        previewUrl={document.preview_url}
+                                    />
                                     {document.versions.length > 0 && (
                                         <div className="space-y-2">
                                             <p className="text-xs font-bold text-slate-500">

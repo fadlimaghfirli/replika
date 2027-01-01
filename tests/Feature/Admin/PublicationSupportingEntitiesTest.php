@@ -281,7 +281,7 @@ it('melindungi publikasi dan akun yang masih dirujuk entitas pendukung', functio
         'log' => createSupportingLog($publication, $related),
     };
 
-    expect(fn () => $publication->delete())->toThrow(QueryException::class);
+    expect(fn () => $publication->forceDelete())->toThrow(QueryException::class);
     expect(fn () => $related->delete())->toThrow(QueryException::class);
 })->with(['author', 'file', 'log']);
 

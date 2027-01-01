@@ -45,6 +45,7 @@ type Props = {
     metadataUrl: string;
     saveUrl: string;
     notice: string | null;
+    canChooseOwner?: boolean;
 };
 
 const control =
@@ -59,6 +60,7 @@ function AuthorsForm({
     metadataUrl,
     saveUrl,
     notice,
+    canChooseOwner = true,
 }: Props) {
     const nextKey = useRef(0);
     const form = useForm({
@@ -197,23 +199,31 @@ function AuthorsForm({
             )}
             <fieldset disabled={form.processing} className="min-w-0 space-y-5">
                 <div className="space-y-2">
-                    <label
-                        htmlFor="authors-owner"
-                        className="block text-sm font-bold"
-                    >
-                        Pemilik pengajuan{' '}
-                        <span className="text-rose-600">*</span>
-                    </label>
-                    <PublicationOwnerSelect
-                        id="authors-owner"
-                        options={ownerOptions}
-                        value={form.data.submitted_for}
-                        onChange={(value) =>
-                            form.setData('submitted_for', value)
-                        }
-                        disabled={form.processing}
-                        invalid={errors.has('submitted_for')}
-                    />
+                    {canChooseOwner ? (
+                        <>
+                            <label
+                                htmlFor="authors-owner"
+                                className="block text-sm font-bold"
+                            >
+                                Pemilik pengajuan{' '}
+                                <span className="text-rose-600">*</span>
+                            </label>
+                            <PublicationOwnerSelect
+                                id="authors-owner"
+                                options={ownerOptions}
+                                value={form.data.submitted_for}
+                                onChange={(value) =>
+                                    form.setData('submitted_for', value)
+                                }
+                                disabled={form.processing}
+                                invalid={errors.has('submitted_for')}
+                            />
+                        </>
+                    ) : (
+                        <p className="text-sm font-semibold text-replika-accent-4">
+                            Pemilik pengajuan: {owner?.name ?? 'Akun Anda'}
+                        </p>
+                    )}
                     {owner && !ownerPresent && (
                         <div className="flex flex-wrap items-center gap-2 text-sm text-amber-800">
                             <p>Pemilik belum tercantum dalam daftar penulis.</p>

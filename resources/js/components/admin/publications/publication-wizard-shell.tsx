@@ -36,7 +36,7 @@ export default function PublicationWizardShell({
                 </div>
                 <div>
                     <p className="text-xs font-bold text-slate-500">
-                        Pengajuan #{publication.id}
+                        Nomor permohonan {publication.reference_number}
                     </p>
                     <h2 className="mt-1 text-xl font-black wrap-anywhere">
                         {publication.title ||

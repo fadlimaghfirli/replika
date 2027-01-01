@@ -16,6 +16,7 @@ import {
     type PublicationType,
 } from '@/components/admin/publications/publication-navigation';
 import PublicationWizardShell from '@/components/admin/publications/publication-wizard-shell';
+import PublicationDocumentPreview from '@/components/publications/publication-document-preview';
 
 type Summary = Record<string, string | number | null>;
 type Author = {
@@ -33,6 +34,8 @@ type Document = {
     original_name: string;
     size: number;
     download_url: string;
+    preview_url: string;
+    mime_type: string;
 };
 type Snapshot = {
     current_step: number;
@@ -366,6 +369,11 @@ function ReviewForm({
                                         )}{' '}
                                         KiB
                                     </p>
+                                    <PublicationDocumentPreview
+                                        fileName={document.original_name}
+                                        mimeType={document.mime_type}
+                                        previewUrl={document.preview_url}
+                                    />
                                 </div>
                                 <a
                                     href={document.download_url}

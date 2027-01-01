@@ -102,7 +102,7 @@ it('melindungi induk dan kategori yang masih dirujuk detail', function (Publicat
     $publication->{$relation}()->create([$foreignKey => $category->id]);
 
     expect(fn () => $category->delete())->toThrow(QueryException::class);
-    expect(fn () => $publication->delete())->toThrow(QueryException::class);
+    expect(fn () => $publication->forceDelete())->toThrow(QueryException::class);
 })->with('publication metadata types');
 
 it('menolak pemindahan detail ke publikasi lain', function (PublicationType $type, string $relation, string $master, string $foreignKey, string $masterRelation, string $table) {

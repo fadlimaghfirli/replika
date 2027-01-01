@@ -19,7 +19,18 @@ class PublicationListQuery
         if ($drafts) {
             $query->where('status', PublicationStatus::Draft->value);
         } else {
-            $query->where('status', '!=', PublicationStatus::Draft->value);
+            $query
+                ->where('status', '!=', PublicationStatus::Draft->value)
+                ->orderByRaw(
+                    'CASE status WHEN ? THEN 0 WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 WHEN ? THEN 4 ELSE 5 END',
+                    [
+                        PublicationStatus::Submitted->value,
+                        PublicationStatus::UnderReview->value,
+                        PublicationStatus::RevisionRequired->value,
+                        PublicationStatus::Approved->value,
+                        PublicationStatus::Rejected->value,
+                    ],
+                );
         }
 
         if ($search !== '') {

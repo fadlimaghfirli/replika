@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Academic\DashboardController as AcademicDashboardController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MasterDataController;
 use App\Models\User;
@@ -41,14 +42,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
 
     // Mahasiswa dashboard.
-    Route::get('/mahasiswa/dashboard', function () {
-        return Inertia::render('dashboard');
-    })->middleware('role:mahasiswa')->name('mahasiswa.dashboard');
+    Route::get('/mahasiswa/dashboard', AcademicDashboardController::class)
+        ->middleware('role:mahasiswa')
+        ->name('mahasiswa.dashboard');
 
     // Dosen dashboard.
-    Route::get('/dosen/dashboard', function () {
-        return Inertia::render('dashboard');
-    })->middleware('role:dosen')->name('dosen.dashboard');
+    Route::get('/dosen/dashboard', AcademicDashboardController::class)
+        ->middleware('role:dosen')
+        ->name('dosen.dashboard');
 
     require __DIR__.'/settings.php';
 });

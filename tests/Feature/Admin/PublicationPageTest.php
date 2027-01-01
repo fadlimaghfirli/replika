@@ -31,6 +31,25 @@ it('memisahkan draft berdasarkan jenis publikasi', function (string $kind, Publi
         ->where('publications.total', 1)
         ->has('publications.data', 1)
         ->where('publications.data.0.id', $draft->id)
+        ->where('publications.data.0.reference_number', $draft->reference_number)
+        ->where('publications.data.0.show_url', route('admin.publications.show', [
+            'kind' => $kind,
+            'publication' => $draft->id,
+        ]))
+        ->where('publications.data.0.continue_url', route('admin.publications.wizard', [
+            'kind' => $kind,
+            'publication' => $draft->id,
+        ]))
+        ->where('publications.data.0.delete_url', route('admin.publications.destroy', [
+            'kind' => $kind,
+            'publication' => $draft->id,
+        ]))
+        ->where('publications.data.0.history_url', route('admin.publications.show', [
+            'kind' => $kind,
+            'publication' => $draft->id,
+        ]).'#riwayat-status')
+        ->where('publications.data.0.review_url', null)
+        ->where('publications.data.0.can_validate', false)
         ->where('publications.data.0.owner', null)
         ->missing('publications.data.0.author_consent_confirmed_by')
         ->missing('publications.data.0.creator.email')
@@ -41,22 +60,41 @@ it('memisahkan draft berdasarkan jenis publikasi', function (string $kind, Publi
     'hki' => ['hki', PublicationType::Hki],
 ]);
 
-it('menampilkan semua status non-draft pada tab Daftar termasuk revisi', function () {
+it('memprioritaskan permohonan yang perlu divalidasi dan menyertakan ringkasan antrian', function () {
     $admin = User::factory()->withRole(UserRole::Admin)->create();
     foreach (PublicationStatus::cases() as $status) {
         Publication::factory()->for($admin, 'creator')->create(['status' => $status]);
     }
     Publication::factory()->for($admin, 'creator')->book()->create(['status' => PublicationStatus::Submitted]);
+    $submittedArticle = Publication::query()
+        ->where('type', PublicationType::Article->value)
+        ->where('status', PublicationStatus::Submitted->value)
+        ->sole();
 
     $this->actingAs($admin)->get('/admin/artikel/daftar')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/publications/index')
         ->where('tab', 'list')
+        ->where('queueSummary.total', 5)
+        ->where('queueSummary.pending_review', 2)
+        ->where('queueSummary.revision_required', 1)
+        ->where('queueSummary.approved', 1)
+        ->where('queueSummary.rejected', 1)
         ->where('publications.total', 5)
-        ->where('publications.data.0.status', 'rejected')
-        ->where('publications.data.1.status', 'approved')
+        ->where('publications.data.0.status', 'submitted')
+        ->where('publications.data.0.can_validate', true)
+        ->where('publications.data.0.review_url', route('admin.publications.show', [
+            'kind' => 'artikel',
+            'publication' => $submittedArticle->id,
+        ]).'#validasi-admin')
+        ->where('publications.data.0.history_url', route('admin.publications.show', [
+            'kind' => 'artikel',
+            'publication' => $submittedArticle->id,
+        ]).'#riwayat-status')
+        ->where('publications.data.0.delete_url', null)
+        ->where('publications.data.1.status', 'under_review')
         ->where('publications.data.2.status', 'revision_required')
-        ->where('publications.data.3.status', 'under_review')
-        ->where('publications.data.4.status', 'submitted')
+        ->where('publications.data.3.status', 'approved')
+        ->where('publications.data.4.status', 'rejected')
     );
 });
 
@@ -121,6 +159,40 @@ it('membuat draft via POST dengan tipe dan aktor dari server', function (string 
     'hki' => ['hki', PublicationType::Hki],
 ]);
 
+it('mengarsipkan draft Admin melalui aksi hapus dan mempertahankan aktor penghapus', function () {
+    $admin = User::factory()->withRole(UserRole::Admin)->create();
+    $publication = app(ManagePublicationDraft::class)->create($admin, PublicationType::Book);
+
+    $this->actingAs($admin)
+        ->get('/admin/buku')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('publications.data.0.reference_number', $publication->reference_number)
+            ->where('publications.data.0.show_url', route('admin.publications.show', [
+                'kind' => 'buku',
+                'publication' => $publication->id,
+            ]))
+            ->where('publications.data.0.continue_url', route('admin.publications.wizard', [
+                'kind' => 'buku',
+                'publication' => $publication->id,
+            ]))
+            ->where('publications.data.0.delete_url', route('admin.publications.destroy', [
+                'kind' => 'buku',
+                'publication' => $publication->id,
+            ]))
+        );
+
+    $this->delete(route('admin.publications.destroy', [
+        'kind' => 'buku',
+        'publication' => $publication->id,
+    ]))->assertRedirect(route('admin.publications.index', ['kind' => 'buku']));
+
+    $archived = Publication::withTrashed()->findOrFail($publication->id);
+    expect($archived->deleted_by)->toBe($admin->id)
+        ->and($archived->statusLogs()->count())->toBe(1);
+    $this->assertSoftDeleted('publications', ['id' => $publication->id]);
+});
+
 it('menampilkan detail terkunci dan riwayat status tanpa menimpa catatan sebelumnya', function () {
     $admin = User::factory()->withRole(UserRole::Admin)->create();
     $publication = app(ManagePublicationDraft::class)->create($admin, PublicationType::Article);
@@ -132,6 +204,7 @@ it('menampilkan detail terkunci dan riwayat status tanpa menimpa catatan sebelum
     ]);
     $this->actingAs($admin)->get('/admin/artikel/'.$publication->id)->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('publication.status', 'rejected')
+        ->where('publication.reference_number', $publication->reference_number)
         ->where('publication.can_edit', false)
         ->has('history', 2)
         ->where('history.0.to', 'Draft')
